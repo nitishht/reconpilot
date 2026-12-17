@@ -193,3 +193,46 @@ def test_logs_source_status_attempt_and_wait(caplog: pytest.LogCaptureFixture) -
         client.get("/x")
     assert "source=test status=500 attempt=1 action=retry wait=1.00" in caplog.text
     assert "source=test status=200 attempt=2 action=done" in caplog.text
+
+
+def network_error() -> httpx.ConnectError:
+    return httpx.ConnectError("connection refused")
+
+
+def test_retries_network_errors_on_reads() -> None:
+    script = Script([network_error(), httpx.RemoteProtocolError("dropped"), ok()])
+    client, waits = make_client(script)
+    assert client.get("/x").status_code == 200
+    assert waits == [1, 2]
+
+
+def test_gives_up_after_5_network_errors() -> None:
+    script = Script([network_error() for _ in range(5)])
+    client, _ = make_client(script)
+    with pytest.raises(ApiError, match="network_error after 5 tries"):
+        client.get("/x")
+    assert len(script.requests) == 5
+
+
+def test_post_without_key_is_not_retried_on_network_error() -> None:
+    script = Script([network_error()])
+    client, waits = make_client(script)
+    with pytest.raises(ApiError):
+        client.post("/orders", json={"amount": 100})
+    assert len(script.requests) == 1
+    assert waits == []
+
+
+def test_post_with_key_is_retried_on_network_error() -> None:
+    script = Script([network_error(), ok()])
+    client, _ = make_client(script)
+    assert client.post("/orders", json={}, idempotency_key="order-2").status_code == 200
+    assert len(script.requests) == 2
+
+
+def test_logs_network_errors(caplog: pytest.LogCaptureFixture) -> None:
+    script = Script([network_error(), ok()])
+    client, _ = make_client(script)
+    with caplog.at_level("INFO", logger="reconpilot.clients"):
+        client.get("/x")
+    assert "status=network_error attempt=1 action=retry" in caplog.text

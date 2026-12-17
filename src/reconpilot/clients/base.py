@@ -109,8 +109,8 @@ class ApiClient:
         refreshed = False
 
         for attempt in range(1, self.max_tries + 1):
-            response = self._send(method, path, params, json, extra_headers)  # None on timeout
-            status = "timeout" if response is None else str(response.status_code)
+            # response is None when no answer came back (timeout or network error)
+            response, status = self._send(method, path, params, json, extra_headers)
 
             # 401 means the server refused before doing anything, so one retry is safe.
             if status == "401" and not refreshed and self.auth.refresh():
@@ -140,12 +140,18 @@ class ApiClient:
         params: dict[str, Any] | None,
         json: Any,
         extra_headers: dict[str, str],
-    ) -> httpx.Response | None:
+    ) -> tuple[httpx.Response | None, str]:
+        """Return (response, status for the log). No answer gives (None, reason)."""
         headers = {**self.auth.headers(), **extra_headers}
         try:
-            return self.http.request(method, path, params=params, json=json, headers=headers)
+            response = self.http.request(method, path, params=params, json=json, headers=headers)
         except httpx.TimeoutException:
-            return None
+            return None, "timeout"
+        except httpx.TransportError:
+            # Refused, reset or dropped connection. Like a timeout, we got no answer.
+            # This must come after TimeoutException, which is a kind of TransportError.
+            return None, "network_error"
+        return response, str(response.status_code)
 
     def _finish(self, response: httpx.Response) -> httpx.Response:
         """Return a success. Turn 400, 403, 404 and other final errors into ApiError."""
