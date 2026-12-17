@@ -1,0 +1,82 @@
+[
+ {
+  "invoice_number": "INV-000034",
+  "date": "2026-11-04",
+  "amount": 249000,
+  "reference_number": "rfnd_GvHoAnP6oaSCWE",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000068",
+  "date": "2026-11-09",
+  "amount": 1898000,
+  "reference_number": "rfnd_vEhh5VcUwPL6Tj",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000153",
+  "date": "2026-11-16",
+  "amount": 3780000,
+  "reference_number": "rfnd_aFoJsj5yA7zUhi",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000174",
+  "date": "2026-11-25",
+  "amount": 5030000,
+  "reference_number": "rfnd_T3RfjFoklR6hn5",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000326",
+  "date": "2026-12-02",
+  "amount": 1399000,
+  "reference_number": "rfnd_4rqQpaexhCw7Am",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000376",
+  "date": "2026-12-08",
+  "amount": 529000,
+  "reference_number": "rfnd_IcmvrsEhFMMI0p",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000404",
+  "date": "2026-12-10",
+  "amount": 623000,
+  "reference_number": "rfnd_3VK6XuD45bkqLs",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000417",
+  "date": "2026-12-16",
+  "amount": 3098000,
+  "reference_number": "rfnd_JfDlaCxJSjrkCj",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000440",
+  "date": "2026-12-16",
+  "amount": 450000,
+  "reference_number": "rfnd_lFn6jAuIGlJs3z",
+  "books": "file",
+  "lane": "synthetic"
+ },
+ {
+  "invoice_number": "INV-000460",
+  "date": "2026-12-16",
+  "amount": 274000,
+  "reference_number": "rfnd_ikQ0wujDk38jNr",
+  "books": "file",
+  "lane": "synthetic"
+ }
+]

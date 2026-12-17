@@ -1,0 +1,212 @@
+[
+ {
+  "id": "cust_z01",
+  "name": "Ghat Road Riders Club",
+  "email": "accounts.cust_z01@example.com",
+  "books": "zoho"
+ },
+ {
+  "id": "cust_z02",
+  "name": "Nilgiri Moto Tours",
+  "email": "accounts.cust_z02@example.com",
+  "books": "zoho"
+ },
+ {
+  "id": "cust_z03",
+  "name": "Coastal Throttle Rentals",
+  "email": "accounts.cust_z03@example.com",
+  "books": "zoho"
+ },
+ {
+  "id": "cust_z04",
+  "name": "Deccan Dirt School",
+  "email": "accounts.cust_z04@example.com",
+  "books": "zoho"
+ },
+ {
+  "id": "cust_z05",
+  "name": "Malabar Cafe Racers",
+  "email": "accounts.cust_z05@example.com",
+  "books": "zoho"
+ },
+ {
+  "id": "cust_f01",
+  "name": "Kabir Iyer",
+  "email": "kabir.iyer1@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f02",
+  "name": "Leela Shah",
+  "email": "leela.shah2@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f03",
+  "name": "Rohan Das",
+  "email": "rohan.das3@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f04",
+  "name": "Tara Nair",
+  "email": "tara.nair4@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f05",
+  "name": "Vikram Bose",
+  "email": "vikram.bose5@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f06",
+  "name": "Nila Gill",
+  "email": "nila.gill6@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f07",
+  "name": "Dev Pillai",
+  "email": "dev.pillai7@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f08",
+  "name": "Ira Rao",
+  "email": "ira.rao8@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f09",
+  "name": "Sahil Iyer",
+  "email": "sahil.iyer9@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f10",
+  "name": "Asha Shah",
+  "email": "asha.shah10@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f11",
+  "name": "Kabir Das",
+  "email": "kabir.das11@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f12",
+  "name": "Leela Nair",
+  "email": "leela.nair12@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f13",
+  "name": "Rohan Bose",
+  "email": "rohan.bose13@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f14",
+  "name": "Tara Gill",
+  "email": "tara.gill14@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f15",
+  "name": "Vikram Pillai",
+  "email": "vikram.pillai15@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f16",
+  "name": "Nila Rao",
+  "email": "nila.rao16@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f17",
+  "name": "Dev Iyer",
+  "email": "dev.iyer17@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f18",
+  "name": "Ira Shah",
+  "email": "ira.shah18@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f19",
+  "name": "Sahil Das",
+  "email": "sahil.das19@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f20",
+  "name": "Asha Nair",
+  "email": "asha.nair20@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f21",
+  "name": "Kabir Bose",
+  "email": "kabir.bose21@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f22",
+  "name": "Leela Gill",
+  "email": "leela.gill22@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f23",
+  "name": "Rohan Pillai",
+  "email": "rohan.pillai23@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f24",
+  "name": "Tara Rao",
+  "email": "tara.rao24@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f25",
+  "name": "Vikram Iyer",
+  "email": "vikram.iyer25@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f26",
+  "name": "Nila Shah",
+  "email": "nila.shah26@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f27",
+  "name": "Dev Das",
+  "email": "dev.das27@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f28",
+  "name": "Ira Nair",
+  "email": "ira.nair28@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f29",
+  "name": "Sahil Bose",
+  "email": "sahil.bose29@example.com",
+  "books": "file"
+ },
+ {
+  "id": "cust_f30",
+  "name": "Asha Gill",
+  "email": "asha.gill30@example.com",
+  "books": "file"
+ }
+]
