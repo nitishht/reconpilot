@@ -181,3 +181,26 @@ def test_zoho_error_code_in_body_is_an_error() -> None:
     client = ZohoClient("cid", "cs", "rt", "600", http=fake_zoho_http(seen, reply))
     with pytest.raises(ApiError, match="code 1001"):
         client.mark_invoice_sent("9")
+
+
+def test_resumes_an_overdue_invoice() -> None:
+    # A sent invoice with a past due date shows as "overdue" in Zoho. It still needs its payment.
+    plan = make_plan(limit=1)
+    number = plan.invoices[0]["invoice_number"]
+    name = plan.customers[0]["name"]
+    zoho = FakeZoho(
+        contacts=[{"contact_id": "c9", "contact_name": name}],
+        invoices=[{"invoice_id": "i9", "invoice_number": number, "status": "overdue"}],
+    )
+    upload(zoho, plan, log=quiet)
+    assert zoho.calls == ["list_contacts", "list_invoices", "create_payment"]
+
+
+def test_leaves_void_invoices_alone() -> None:
+    plan = make_plan(limit=1)
+    number = plan.invoices[0]["invoice_number"]
+    zoho = FakeZoho(invoices=[{"invoice_id": "i9", "invoice_number": number, "status": "void"}])
+    logged: list[str] = []
+    report = upload(zoho, plan, log=logged.append)
+    assert report.skipped["invoices"] == 1
+    assert logged == [f"{number}: skipped, status is void"]

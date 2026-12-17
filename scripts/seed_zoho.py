@@ -34,6 +34,9 @@ ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
 DEFAULT_MAX_CALLS = 600  # leaves room for other work today, under the 1,000 a day limit
 SECONDS_BETWEEN_CALLS = 0.7  # about 85 calls a minute
 PAYMENT_MODE = "banktransfer"  # Razorpay pays out to the bank
+# Zoho statuses of an invoice that is not paid yet. Our seed dates are in the past,
+# so a sent invoice soon shows as "overdue", not "sent".
+NOT_PAID_YET = {"draft", "sent", "viewed", "overdue", "unpaid"}
 
 
 class Zoho(Protocol):
@@ -158,8 +161,10 @@ def upload(zoho: Zoho, plan: Plan, log: Callable[[str], None] = print) -> Report
         number = invoice["invoice_number"]
         customer_id = customer_ids[invoice["customer_id"]]
         found = existing.get(number)
-        if found and found["status"] != "draft" and found["status"] != "sent":
-            report.skipped["invoices"] += 1  # paid already, or changed by hand: leave it
+        if found and found["status"] not in NOT_PAID_YET:
+            report.skipped["invoices"] += 1  # paid, part paid or void: leave it alone
+            if found["status"] != "paid":
+                log(f"{number}: skipped, status is {found['status']}")
             continue
         if found:
             invoice_id, status = found["invoice_id"], found["status"]
