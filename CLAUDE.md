@@ -11,7 +11,7 @@ It finds money that does not match between invoices, payments and bank settlemen
 
 ## 1. Rules for Claude Code
 
-1. **Do not write the files marked MINE in section 6.** For those you may explain concepts, ask me questions, write failing tests and review my code. If I ask you to write one anyway, remind me of this rule once, then give hints before code.
+1. **Files marked EXPLAIN in section 6:** Claude may write them, but I must be able to explain every line. Keep that code short and simple: small functions, no clever tricks, a comment where the reason is not obvious. **Files marked MINE** (the evals question files) are written by me only. You may review them, but not write them. (Changed 17 Dec 2026, because I am away Fri 18 and Sat 19 Dec.)
 2. Work on one day's plan at a time. Do not start the next day's work early.
 3. Never invent a number. Every metric in the README must come from a file in `results/`.
 4. No employer or client data, code or names. All shop data is fictional.
@@ -130,30 +130,30 @@ reconpilot/
   src/reconpilot/         all app code, one Python package
     app/
       main.py             Claude   FastAPI setup, routes
-      webhooks.py         MINE     signature check, idempotency
+      webhooks.py         EXPLAIN  signature check, idempotency
       models.py           Claude   Pydantic models
       db.py               Claude   Postgres access
       static/index.html   Claude   chat page
     clients/
-      base.py             MINE     retries, backoff, rate limit, timeouts
-      auth.py             MINE     OAuth refresh, expiring tokens
-      pagination.py       MINE     skip, page and cursor iterators
+      base.py             EXPLAIN  retries, backoff, rate limit, timeouts
+      auth.py             EXPLAIN  OAuth refresh, expiring tokens
+      pagination.py       EXPLAIN  skip, page and cursor iterators
       razorpay.py zoho.py hubspot.py chaosbank.py   Claude, thin wrappers
     agent/
-      loop.py             MINE     tool loop, step limit, stop rules
-      tools.py            MINE     5 tools
-      guardrails.py       MINE     allowlist, approval gate
-      prompts.py          MINE
+      loop.py             EXPLAIN  tool loop, step limit, stop rules
+      tools.py            EXPLAIN  5 tools
+      guardrails.py       EXPLAIN  allowlist, approval gate
+      prompts.py          EXPLAIN
   scripts/              Both     one-off access checks (first_call.py, create_order.py)
   databricks/
     01_bronze.py        Claude
-    02_silver.py        MINE     clean, dedupe, MERGE
-    03_gold_match.py    MINE     matching rules
+    02_silver.py        EXPLAIN  clean, dedupe, MERGE
+    03_gold_match.py    EXPLAIN  matching rules
   chaosbank/            Claude   fake API, separate service, stays outside src/
   evals/
     questions.yaml      MINE     30 frozen questions
     dev_questions.yaml  MINE     10 tuning questions
-    score.py            MINE
+    score.py            EXPLAIN
   seed/                 Claude   data generator with planted errors
   tests/                Both
   results/              Generated, never hand-edited
@@ -166,14 +166,14 @@ reconpilot/
 
 ## 7. Key designs
 
-### API client (MINE)
+### API client (EXPLAIN)
 - Retry on 429, 500, 502, 503, 504 and timeouts. Never retry 400, 403 or 404.
 - Exponential backoff with jitter. Obey `Retry-After` when present. Maximum 5 tries.
 - On 401: refresh the token once, retry once, then fail clearly.
 - Only retry a write if it has an idempotency key.
 - Log source, status, attempt and wait time for every call.
 
-### Webhook handler (MINE)
+### Webhook handler (EXPLAIN)
 1. Read the **raw body** before parsing.
 2. Compute HMAC-SHA256 with the webhook secret. Compare with `X-Razorpay-Signature` in constant time.
 3. Insert `x-razorpay-event-id` into a table with a unique constraint. If it exists, return 200 and stop.
@@ -299,7 +299,7 @@ Every day ends with: tests pass, pushed to GitHub, 3 lines in `docs/decisions.md
 - [ ] 2 to 3 minute demo video: problem, question, evidence, approval, API failure test
 - [ ] Test the live link on a phone in a private window
 - [ ] Resume bullets from measured numbers only
-- [ ] Explain every MINE file aloud without notes
+- [ ] Explain every EXPLAIN file aloud without notes
 
 **Feature freeze: 6 pm.** After that, only fixes.
 
