@@ -8,7 +8,8 @@ Settings come from environment variables:
   CHAOSBANK_ADMIN_KEY      needed for /chaos
 If a secret is not set, the route that needs it answers 503.
 
-Faults only happen on GET /settlements. /token, /chaos and /health never fail on purpose.
+Faults only happen on GET /settlements and GET /payments. They share one fault sequence.
+/token, /chaos and /health never fail on purpose.
 """
 
 import asyncio
@@ -25,7 +26,7 @@ from fastapi import FastAPI, Header, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from chaosbank.data import TOTAL_ROWS, make_settlements
+from chaosbank.data import make_payments, make_settlements
 from chaosbank.faults import ChaosConfig, FaultPicker
 
 TOKEN_LIFETIME_SECONDS = 300
@@ -70,14 +71,14 @@ def encode_cursor(offset: int) -> str:
     return base64.urlsafe_b64encode(f"o:{offset}".encode()).decode()
 
 
-def decode_cursor(cursor: str) -> int:
+def decode_cursor(cursor: str, total: int) -> int:
     try:
         text = base64.urlsafe_b64decode(cursor.encode()).decode()
         prefix, value = text.split(":")
         offset = int(value)
     except (binascii.Error, UnicodeDecodeError, ValueError):
         raise ApiError(400, "bad_cursor") from None
-    if prefix != "o" or offset < 0 or offset > TOTAL_ROWS:
+    if prefix != "o" or offset < 0 or offset > total:
         raise ApiError(400, "bad_cursor")
     return offset
 
@@ -93,7 +94,8 @@ def create_app(
     sleep: Sleep = asyncio.sleep,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
-    rows = make_settlements()
+    settlements = make_settlements()
+    payments = make_payments()
     faults = FaultPicker()
     tokens: dict[str, float] = {}  # token -> time it expires
 
@@ -121,7 +123,7 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, object]:
-        return {"status": "ok", "total_rows": TOTAL_ROWS}
+        return {"status": "ok", "total_rows": len(settlements), "total_payments": len(payments)}
 
     @app.post("/token")
     async def get_token(body: TokenRequest) -> dict[str, object]:
@@ -154,14 +156,12 @@ def create_app(
         faults.configure(config)
         return faults.config
 
-    @app.get("/settlements")
-    async def list_settlements(
-        limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
-        cursor: str | None = None,
-        authorization: str | None = Header(None),
+    async def serve_page(
+        rows: list[dict[str, object]], limit: int, cursor: str | None, authorization: str | None
     ) -> dict[str, object]:
+        """One page of rows, with the token check and the faults. Used by both lists."""
         token = require_token(authorization)
-        offset = decode_cursor(cursor) if cursor else 0
+        offset = decode_cursor(cursor, len(rows)) if cursor else 0
 
         decision = faults.pick()
         if decision.error == "401":
@@ -175,11 +175,28 @@ def create_app(
         if decision.error == "timeout":
             await sleep(faults.config.timeout_seconds)  # then answer as normal
 
-        end = min(offset + limit, TOTAL_ROWS)
+        end = min(offset + limit, len(rows))
         start = max(offset - decision.duplicate_rows, 0)
         return {
             "data": rows[start:end],
-            "next_cursor": encode_cursor(end) if end < TOTAL_ROWS else None,
+            "next_cursor": encode_cursor(end) if end < len(rows) else None,
         }
+
+    @app.get("/settlements")
+    async def list_settlements(
+        limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+        cursor: str | None = None,
+        authorization: str | None = Header(None),
+    ) -> dict[str, object]:
+        return await serve_page(settlements, limit, cursor, authorization)
+
+    @app.get("/payments")
+    async def list_payments(
+        limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+        cursor: str | None = None,
+        authorization: str | None = Header(None),
+    ) -> dict[str, object]:
+        """Razorpay-style payments for the synthetic lane, so they can be fetched like real ones."""
+        return await serve_page(payments, limit, cursor, authorization)
 
     return app

@@ -28,3 +28,7 @@ class ChaosBankClient:
     def settlements(self, page_size: int = PAGE_SIZE) -> Iterator[Row]:
         """May repeat rows across pages (a ChaosBank fault). Dedupe by "id" downstream."""
         return iter_cursor(self.api, "/settlements", params={"limit": page_size})
+
+    def payments(self, page_size: int = PAGE_SIZE) -> Iterator[Row]:
+        """Synthetic Razorpay-style payments. May repeat rows too; dedupe by "id"."""
+        return iter_cursor(self.api, "/payments", params={"limit": page_size})

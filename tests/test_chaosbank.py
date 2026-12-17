@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chaosbank.app import TOKEN_LIFETIME_SECONDS, Settings, create_app, decode_cursor, encode_cursor
-from chaosbank.data import TOTAL_ROWS, make_settlements
+from chaosbank.data import TOTAL_ROWS, make_payments, make_settlements
 from chaosbank.faults import ChaosConfig, FaultPicker
 
 ADMIN = {"X-Admin-Key": "test-admin-key"}
@@ -54,13 +54,15 @@ def set_chaos(client: TestClient, **settings: object) -> None:
     assert client.post("/chaos", json=settings, headers=ADMIN).status_code == 200
 
 
-def fetch_all_ids(client: TestClient, headers: dict[str, str]) -> list[str]:
+def fetch_all_ids(
+    client: TestClient, headers: dict[str, str], path: str = "/settlements"
+) -> list[str]:
     """Walk every page. Only for runs with no error faults."""
     ids: list[str] = []
     cursor: str | None = None
     while True:
         params = {"limit": 100, **({"cursor": cursor} if cursor else {})}
-        response = client.get("/settlements", params=params, headers=headers)
+        response = client.get(path, params=params, headers=headers)
         assert response.status_code == 200
         body = response.json()
         ids += [row["id"] for row in body["data"]]
@@ -83,7 +85,11 @@ def test_data_is_fixed_and_adds_up() -> None:
 
 
 def test_health_reports_total_rows(client: TestClient) -> None:
-    assert client.get("/health").json() == {"status": "ok", "total_rows": 500}
+    assert client.get("/health").json() == {
+        "status": "ok",
+        "total_rows": 500,
+        "total_payments": 508,
+    }
 
 
 # --- tokens ---
@@ -145,7 +151,7 @@ def test_bad_cursor_is_400(client: TestClient) -> None:
 
 
 def test_cursor_round_trip() -> None:
-    assert decode_cursor(encode_cursor(150)) == 150
+    assert decode_cursor(encode_cursor(150), 500) == 150
 
 
 # --- chaos settings ---
@@ -235,3 +241,39 @@ def test_picker_draws_the_same_count_whatever_the_rates() -> None:
     a = FaultPicker(ChaosConfig(rate_500=0.5, seed=1))
     b = FaultPicker(ChaosConfig(rate_500=0.5, rate_429=0.0, rate_duplicate=1.0, seed=1))
     assert [a.pick().error for _ in range(30)] == [b.pick().error for _ in range(30)]
+
+
+# --- payments ---
+
+
+def test_settlements_link_to_payments() -> None:
+    payment_ids = {p["id"] for p in make_payments()}
+    assert {s["payment_id"] for s in make_settlements()} <= payment_ids
+
+
+def test_payments_need_a_token(client: TestClient) -> None:
+    assert client.get("/payments").status_code == 401
+
+
+def test_payment_pages_return_every_payment_once(client: TestClient) -> None:
+    ids = fetch_all_ids(client, auth(client), "/payments")
+    assert len(ids) == len(set(ids)) == len(make_payments()) == 508
+
+
+def test_payment_cursor_cannot_go_past_the_end(client: TestClient) -> None:
+    headers = auth(client)
+    response = client.get("/payments", params={"cursor": encode_cursor(509)}, headers=headers)
+    assert response.status_code == 400
+    response = client.get("/payments", params={"cursor": encode_cursor(508)}, headers=headers)
+    assert response.json() == {"data": [], "next_cursor": None}
+
+
+def test_payments_get_the_same_faults(client: TestClient) -> None:
+    headers = auth(client)
+    set_chaos(client, rate_429=1, retry_after_seconds=3)
+    response = client.get("/payments", headers=headers)
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "3"
+    set_chaos(client, rate_duplicate=1)
+    ids = fetch_all_ids(client, headers, "/payments")
+    assert len(ids) > len(set(ids)) == 508

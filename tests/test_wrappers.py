@@ -73,3 +73,11 @@ def test_chaosbank_client_reads_every_row_with_no_faults() -> None:
         client = ChaosBankClient("http://testserver", "chaos-client", "s3cret", http=http)
         rows = list(client.settlements())
     assert len(rows) == TOTAL_ROWS
+
+
+def test_chaosbank_client_reads_every_payment_with_no_faults() -> None:
+    app = create_app(Settings(client_secret="s3cret", admin_key="admin"))
+    with TestClient(app) as http:
+        client = ChaosBankClient("http://testserver", "chaos-client", "s3cret", http=http)
+        rows = list(client.payments())
+    assert len({r["id"] for r in rows}) == len(rows) == 508
