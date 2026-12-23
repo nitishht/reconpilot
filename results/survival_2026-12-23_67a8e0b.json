@@ -1,0 +1,265 @@
+{
+  "what": "Unique ChaosBank settlement rows kept under injected faults",
+  "date": "2026-12-23",
+  "commit": "67a8e0b",
+  "total_rows": 500,
+  "page_size": 50,
+  "client_timeout_seconds": 3.0,
+  "faults": {
+    "rate_401": 0.05,
+    "rate_429": 0.1,
+    "rate_500": 0.1,
+    "rate_timeout": 0.05,
+    "rate_duplicate": 0.2,
+    "retry_after_seconds": 1,
+    "timeout_seconds": 5
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "summary": {
+    "simple": {
+      "runs": 10,
+      "kept_percent": 43.0,
+      "complete_runs": 2,
+      "duplicates_received": 26
+    },
+    "ours": {
+      "runs": 10,
+      "kept_percent": 100.0,
+      "complete_runs": 10,
+      "duplicates_received": 61
+    }
+  },
+  "runs": [
+    {
+      "seed": 1,
+      "client": "simple",
+      "rows_received": 100,
+      "unique_rows": 100,
+      "duplicates_received": 0,
+      "kept_percent": 20.0,
+      "complete": false,
+      "http_calls": 4,
+      "seconds": 0.0
+    },
+    {
+      "seed": 1,
+      "client": "ours",
+      "rows_received": 502,
+      "unique_rows": 500,
+      "duplicates_received": 2,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 13,
+      "seconds": 4.0
+    },
+    {
+      "seed": 2,
+      "client": "simple",
+      "rows_received": 0,
+      "unique_rows": 0,
+      "duplicates_received": 0,
+      "kept_percent": 0.0,
+      "complete": false,
+      "http_calls": 2,
+      "seconds": 0.0
+    },
+    {
+      "seed": 2,
+      "client": "ours",
+      "rows_received": 504,
+      "unique_rows": 500,
+      "duplicates_received": 4,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 14,
+      "seconds": 1.2
+    },
+    {
+      "seed": 3,
+      "client": "simple",
+      "rows_received": 209,
+      "unique_rows": 200,
+      "duplicates_received": 9,
+      "kept_percent": 40.0,
+      "complete": false,
+      "http_calls": 6,
+      "seconds": 0.0
+    },
+    {
+      "seed": 3,
+      "client": "ours",
+      "rows_received": 509,
+      "unique_rows": 500,
+      "duplicates_received": 9,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 14,
+      "seconds": 1.0
+    },
+    {
+      "seed": 4,
+      "client": "simple",
+      "rows_received": 454,
+      "unique_rows": 450,
+      "duplicates_received": 4,
+      "kept_percent": 90.0,
+      "complete": false,
+      "http_calls": 11,
+      "seconds": 0.0
+    },
+    {
+      "seed": 4,
+      "client": "ours",
+      "rows_received": 504,
+      "unique_rows": 500,
+      "duplicates_received": 4,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 12,
+      "seconds": 0.7
+    },
+    {
+      "seed": 5,
+      "client": "simple",
+      "rows_received": 50,
+      "unique_rows": 50,
+      "duplicates_received": 0,
+      "kept_percent": 10.0,
+      "complete": false,
+      "http_calls": 3,
+      "seconds": 0.0
+    },
+    {
+      "seed": 5,
+      "client": "ours",
+      "rows_received": 506,
+      "unique_rows": 500,
+      "duplicates_received": 6,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 15,
+      "seconds": 7.0
+    },
+    {
+      "seed": 6,
+      "client": "simple",
+      "rows_received": 209,
+      "unique_rows": 200,
+      "duplicates_received": 9,
+      "kept_percent": 40.0,
+      "complete": false,
+      "http_calls": 6,
+      "seconds": 0.0
+    },
+    {
+      "seed": 6,
+      "client": "ours",
+      "rows_received": 521,
+      "unique_rows": 500,
+      "duplicates_received": 21,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 12,
+      "seconds": 1.0
+    },
+    {
+      "seed": 7,
+      "client": "simple",
+      "rows_received": 502,
+      "unique_rows": 500,
+      "duplicates_received": 2,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 11,
+      "seconds": 0.0
+    },
+    {
+      "seed": 7,
+      "client": "ours",
+      "rows_received": 502,
+      "unique_rows": 500,
+      "duplicates_received": 2,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 11,
+      "seconds": 0.0
+    },
+    {
+      "seed": 8,
+      "client": "simple",
+      "rows_received": 50,
+      "unique_rows": 50,
+      "duplicates_received": 0,
+      "kept_percent": 10.0,
+      "complete": false,
+      "http_calls": 3,
+      "seconds": 3.0
+    },
+    {
+      "seed": 8,
+      "client": "ours",
+      "rows_received": 503,
+      "unique_rows": 500,
+      "duplicates_received": 3,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 14,
+      "seconds": 7.4
+    },
+    {
+      "seed": 9,
+      "client": "simple",
+      "rows_received": 502,
+      "unique_rows": 500,
+      "duplicates_received": 2,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 11,
+      "seconds": 0.0
+    },
+    {
+      "seed": 9,
+      "client": "ours",
+      "rows_received": 502,
+      "unique_rows": 500,
+      "duplicates_received": 2,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 11,
+      "seconds": 0.0
+    },
+    {
+      "seed": 10,
+      "client": "simple",
+      "rows_received": 100,
+      "unique_rows": 100,
+      "duplicates_received": 0,
+      "kept_percent": 20.0,
+      "complete": false,
+      "http_calls": 4,
+      "seconds": 0.0
+    },
+    {
+      "seed": 10,
+      "client": "ours",
+      "rows_received": 508,
+      "unique_rows": 500,
+      "duplicates_received": 8,
+      "kept_percent": 100.0,
+      "complete": true,
+      "http_calls": 16,
+      "seconds": 5.1
+    }
+  ]
+}
