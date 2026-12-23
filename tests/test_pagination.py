@@ -83,3 +83,24 @@ def test_cursor_hubspot_style() -> None:
         )
     )
     assert rows == ROWS[:3]
+
+
+def test_skip_stops_on_empty_first_page() -> None:
+    client, calls = client_for(lambda request: {"items": []})
+    assert list(iter_skip(client, "/orders")) == []
+    assert len(calls) == 1
+
+
+def test_pages_stop_on_empty_page_even_if_server_says_more() -> None:
+    # A buggy server that always says has_more_page must not make us loop forever.
+    client, calls = client_for(
+        lambda request: {"invoices": [], "page_context": {"has_more_page": True}}
+    )
+    assert list(iter_pages(client, "/invoices", items_key="invoices")) == []
+    assert len(calls) == 1
+
+
+def test_cursor_stops_on_empty_page_even_with_a_cursor() -> None:
+    client, calls = client_for(lambda request: {"data": [], "next_cursor": "same"})
+    assert list(iter_cursor(client, "/settlements")) == []
+    assert len(calls) == 1

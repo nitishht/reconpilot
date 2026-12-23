@@ -40,8 +40,10 @@ def iter_pages(
     while True:
         query = {**(params or {}), "page": page, "per_page": per_page}
         body = client.get(path, params=query).json()
-        yield from body[items_key]
-        if not body.get("page_context", {}).get("has_more_page"):
+        rows = body[items_key]
+        yield from rows
+        # An empty page also ends the list, so a wrong "more" flag cannot loop forever.
+        if not rows or not body.get("page_context", {}).get("has_more_page"):
             return
         page += 1
 
@@ -70,7 +72,9 @@ def iter_cursor(
         if cursor:
             query[cursor_param] = cursor
         body = client.get(path, params=query).json()
-        yield from body[items_key]
+        rows = body[items_key]
+        yield from rows
         cursor = next_cursor(body)
-        if not cursor:
+        # An empty page also ends the list, so a stuck cursor cannot loop forever.
+        if not rows or not cursor:
             return
