@@ -236,3 +236,12 @@ def test_logs_network_errors(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level("INFO", logger="reconpilot.clients"):
         client.get("/x")
     assert "status=network_error attempt=1 action=retry" in caplog.text
+
+
+def test_429_logs_retry_after_and_body(caplog: pytest.LogCaptureFixture) -> None:
+    limited = httpx.Response(429, headers={"Retry-After": "7"}, json={"code": 44})
+    client, _ = make_client(Script([limited, ok()]))
+    with caplog.at_level("WARNING", logger="reconpilot.clients"):
+        client.get("/x")
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert warnings == ['source=test status=429 attempt=1 retry_after=7 body={"code":44}']

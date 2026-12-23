@@ -111,6 +111,8 @@ class ApiClient:
         for attempt in range(1, self.max_tries + 1):
             # response is None when no answer came back (timeout or network error)
             response, status = self._send(method, path, params, json, extra_headers)
+            if response is not None and response.status_code == 429:
+                self._log_rate_limit(response, attempt)
 
             # 401 means the server refused before doing anything, so one retry is safe.
             if status == "401" and not refreshed and self.auth.refresh():
@@ -160,6 +162,16 @@ class ApiClient:
         message = f"{response.request.method} {response.request.url.path} failed: "
         message += f"{response.status_code} {response.text[:200]}"
         raise ApiError(self.source, message, response.status_code)
+
+    def _log_rate_limit(self, response: httpx.Response, attempt: int) -> None:
+        # The body and Retry-After tell us which limit we hit (per minute, per day...).
+        log.warning(
+            "source=%s status=429 attempt=%d retry_after=%s body=%s",
+            self.source,
+            attempt,
+            response.headers.get("Retry-After"),
+            response.text[:300],
+        )
 
     def _log(self, status: str, attempt: int, action: str, wait: float = 0.0) -> None:
         log.info(
