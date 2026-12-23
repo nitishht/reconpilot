@@ -32,7 +32,7 @@ from seed.generate import build
 Row = dict[str, Any]
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
 DEFAULT_MAX_CALLS = 600  # leaves room for other work today, under the 1,000 a day limit
-SECONDS_BETWEEN_CALLS = 0.7  # about 85 calls a minute
+SECONDS_BETWEEN_CALLS = 1.2  # about 50 calls a minute; 0.7 s hit a Zoho 429
 PAYMENT_MODE = "banktransfer"  # Razorpay pays out to the bank
 # Zoho statuses of an invoice that is not paid yet. Our seed dates are in the past,
 # so a sent invoice soon shows as "overdue", not "sent".
