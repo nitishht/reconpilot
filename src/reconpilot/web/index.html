@@ -3,188 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReconPilot results</title>
-<meta name="description" content="ReconPilot finds payments that do not match between invoices, payments and bank settlements. Measured results.">
+<title>ReconPilot reconciliation statement</title>
+<meta name="description" content="ReconPilot checks a shop's payments against its invoices and bank settlements, and lists what does not match. Measured results.">
 <style>
 :root{
   color-scheme:light dark;
-  --page:light-dark(#f8fafc,#0b1120);--card:light-dark(#fff,#162033);
-  --ink:light-dark(#0f172a,#e8edf5);--soft:light-dark(#526077,#a3b0c4);
-  --line:light-dark(#e2e8f0,#2a374e);--line-strong:light-dark(#b6c2d2,#475878);
-  --emerald:#10b981;--good:light-dark(#047857,#34d399);--bad:light-dark(#b4453f,#f09a94);
-  --bar-grey:light-dark(#94a3b8,#64748b);
-  --shadow:0 1px 2px rgb(15 23 42/.04),0 4px 16px rgb(15 23 42/.04);
-  --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
+  --paper:light-dark(#f5f5ee,#171a18);--ink:light-dark(#1d2529,#e9e9df);--soft:light-dark(#545e60,#a9afa6);
+  --rule:light-dark(#c3cfcb,#38413c);--margin:light-dark(#d08a84,#7d4640);
+  --red:light-dark(#b0241c,#ff9284);--green:light-dark(#1c683c,#83cf9d);
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+  --head:"Franklin Gothic Medium","Helvetica Neue",Roboto,Arial,sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--page);color:var(--ink);font:16px/24px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
-h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}
-h2{font-size:28px;line-height:32px;letter-spacing:-.01em;margin-bottom:8px}
-h3{font-size:16px;line-height:24px}
-.lead{color:var(--soft);max-width:72ch;text-wrap:pretty;margin-bottom:24px}
-.num,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
-a{color:var(--good);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:2px solid var(--emerald);outline-offset:3px;border-radius:4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:24px}
-.card:hover{border-color:var(--line-strong)}
-section{margin-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/24px "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+h1,h2,p,ol,ul,dl,dd{margin:0;padding:0}
+h1,h2{font-family:var(--head);font-weight:500}
+a{color:inherit;text-underline-offset:3px}a:hover{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.no{color:var(--red)}.ok{color:var(--green)}
 
-.hero{background:#0f172a;color:#f1f5f9;padding:24px 0 64px;border-bottom:1px solid #26344d}
-.hero nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:64px}
-.hero nav b{font-size:18px}.hero a{color:#e2e8f0}
-.hero h1{font-size:clamp(36px,5.6vw,60px);line-height:1.06;letter-spacing:-.025em;max-width:21ch;margin-bottom:24px;text-wrap:balance}
-.hero .intro{color:#b8c4d6;font-size:18px;line-height:28px;max-width:64ch}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
-.kpis .card{background:#18243a;border-color:#2b3a55;display:flex;flex-direction:column}
-.kpis .card:hover{border-color:#4a5d80}
-.kpis dt{color:#cbd5e1;font-size:14px}
-.kpis .num{font-size:clamp(28px,3.1vw,36px);line-height:48px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
-.kpis .good{color:#34d399}
-.kpis .caption{text-wrap:balance;color:#a3b0c4;font-size:14px;line-height:20px}
+/* The sheet: titles sit in the left margin, entries to the right of the red double rule. */
+.sheet{max-width:1120px;margin:0 auto;padding:0 24px}
+.line{display:grid;grid-template-columns:200px 1fr;border-top:1px solid var(--rule)}
+.line>:first-child{padding:32px 24px 32px 0}
+.line>:last-child{padding:32px 0 48px 32px;border-left:4px double var(--margin)}
+.line.top{border-top:0}
+h2{font-size:20px;line-height:24px}
+.top b{font-family:var(--head);font-weight:500;font-size:20px}
+.top small{display:block;font-size:14px;line-height:20px;color:var(--soft);margin-top:8px}
+h1{font-size:clamp(38px,6.6vw,76px);line-height:1;letter-spacing:-.02em;max-width:13ch;margin-bottom:24px}
+h1 .no{white-space:nowrap}
+.sum{max-width:640px;margin-bottom:28px;border-top:1px solid var(--ink);border-bottom:4px double var(--ink)}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:8px 0}
+.sum div+div{border-top:1px solid var(--rule);padding-left:24px}
+.sum dd{flex:none;font:16px/24px var(--mono);font-variant-numeric:tabular-nums}
+.sum div:first-child{font-size:20px;line-height:28px;font-weight:600}.sum div:first-child dd{font-size:20px;line-height:28px;font-weight:600}
+p{max-width:68ch}p+p{margin-top:12px}
+.soft{color:var(--soft);font-size:14px;line-height:20px}
 
-.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
-.steps li{position:relative}
-.steps svg.icon{width:32px;height:32px;color:var(--good);display:block;margin-bottom:16px}
-.steps p{color:var(--soft);font-size:14px;line-height:20px;margin-top:4px}
-.steps svg.arrow{position:absolute;width:24px;height:24px;left:-33px;top:calc(50% - 12px);color:var(--soft)}
-svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--rule);padding:12px 0;text-align:left;font-weight:400;vertical-align:top}
+td,thead th:not(:first-child){text-align:right}
+td{font:16px/24px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+thead th{font-size:14px;line-height:20px;color:var(--soft);vertical-align:bottom;border-color:var(--ink)}
+tfoot th,tfoot td{font-weight:600}
 
-.bars{display:grid;gap:24px}
-.bars p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin-bottom:8px}
-.bars p span{color:var(--soft);font-size:14px}
-.bar{display:flex;align-items:center;gap:12px}
-.bar i{height:32px;border-radius:6px;background:var(--bar-grey)}
-.bar.ours i{background:var(--emerald)}
-.bar .num{font-weight:600}
-.note{color:var(--soft);font-size:14px;line-height:20px;max-width:80ch;margin-top:24px}
+.ledger td,.ledger thead th:not(:first-child){width:168px;padding-inline:12px;border-left:1px solid var(--rule)}
+.ledger tr>:last-child{padding-right:0!important}
+.entry{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.entry b{font-size:18px;font-weight:600}
+.rule,.ref{display:block;color:var(--soft);font-size:14px;line-height:20px;margin-top:4px}
+.ref{font-family:var(--mono);font-size:13px}.ref span{white-space:nowrap}
+/* Two lines under a total: the accountant's sign that a column is closed. */
+.close td,.close th{border-top:1px solid var(--ink);border-bottom:4px double var(--ink)}
 
-.table{padding:8px 24px}
-table{width:100%;border-collapse:collapse}
-th,td{padding:16px 0 16px 16px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
-th:first-child{padding-left:0}
-thead th{font-size:14px;font-weight:500;color:var(--soft);padding-block:12px}
-th:first-child,.example,thead th:nth-child(2){text-align:left}
-tbody th{font-weight:400}
-tbody tr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
-tfoot th,tfoot td{border:0;font-weight:600}
-.example code,.example span{display:block;font-size:13px;line-height:20px}
-.example code+code,.example span{color:var(--soft)}
-.good{color:var(--good)}.bad{color:var(--bad)}
-/* Solid fills based on the Okabe-Ito colour-blind-safe set. They also differ in lightness. */
-.pill{display:inline-block;padding:4px 12px;border-radius:99px;font-size:14px;line-height:20px;font-weight:500;color:#0f172a}
-.amount_mismatch{background:#0b6aa6;color:#fff}.refund_not_in_books{background:#56657c;color:#fff}
-.duplicate_payment{background:#f2b04a}.fee_mismatch{background:#93d1f2}
-.missing_settlement{background:#dfa0c3}.paid_no_invoice{background:#f3ea86}
-.rules{margin-top:16px}
-.rules dl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 24px;margin-top:16px;font-size:14px;line-height:20px}
-.rules dt{font-weight:600}.rules dd{color:var(--soft)}
+.stamp{display:inline-block;font:700 13px/16px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:2px solid;border-radius:3px;padding:2px 7px;transform:rotate(-2.5deg);filter:url(#ink)}
+tr:nth-child(2n) .stamp{transform:rotate(1.4deg) translateX(3px)}
+tr:nth-child(3n) .stamp{transform:rotate(-1.2deg) translateX(-2px)}
+.stamp.ok{transform:rotate(-1.5deg)}
+.tick{font:600 16px/24px "Segoe UI Symbol",system-ui,sans-serif;display:inline-block;width:1.2em;text-align:right}
 
-.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.chips li{border:1px solid var(--line-strong);border-radius:99px;padding:4px 14px;font-size:14px}
-footer{margin-top:72px;border-top:1px solid var(--line);padding:24px 0 48px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.runs th,.runs td{padding:4px 0}
+.runs tfoot th,.runs tfoot td{padding:8px 0}
+.audit td,.audit thead th:not(:first-child){padding-left:12px}
+.audit tbody th,.audit tbody td{padding-block:8px}
+.trail{list-style:none}
+.trail li{display:grid;grid-template-columns:150px 1fr;gap:0 16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.trail li:first-child{padding-top:0}
+.trail b{font-weight:600}
+.trail li+li b::before{content:"\2193  ";color:var(--soft);font-weight:400}
+.tags{list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px;font:15px/24px var(--mono)}
+footer .row{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.button{display:inline-block;border:1.5px solid var(--ink);padding:9px 18px;text-decoration:none;font-weight:600}
+.button:hover{background:var(--ink);color:var(--paper)}
+.ink{position:absolute;width:0;height:0}
 
-@media(max-width:860px){
-  .kpis,.steps{grid-template-columns:1fr}
-  .steps svg.arrow{left:calc(50% - 12px);top:-32px;transform:rotate(90deg)}
-  .rules dl{grid-template-columns:repeat(2,1fr)}
-  .table{padding:0 24px}
-  table,tbody,tfoot{display:block}
-  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  tr{display:block;padding:20px 0;border-bottom:1px solid var(--line)}
-  tfoot tr{border:0}
-  th,td,th:first-child{display:flex;justify-content:space-between;gap:16px;padding:4px 0;border:0;text-align:right}
-  tbody th{padding-bottom:12px}
-  td::before{content:attr(data-label);color:var(--soft);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;font-weight:400;margin-right:auto}
-  .example{flex-direction:column;align-items:flex-end;gap:0;position:relative}
-  .example::before{position:absolute;left:0;top:4px}
-  tfoot td.example{display:none}
-}
-@media(max-width:480px){
-  .wrap{padding:0 16px}section{margin-top:56px}
-  .hero{padding-bottom:40px}.hero nav{margin-bottom:40px}.kpis{margin-top:32px}
-  h2{font-size:24px}
-  .rules dl{grid-template-columns:1fr}
+@media(max-width:900px){.pair{grid-template-columns:1fr;gap:24px}}
+@media(max-width:760px){
+  .sheet{padding:0 16px}
+  .line{display:block;padding:24px 0 32px}
+  .line>:first-child{padding:0 0 16px}
+  .line>:last-child{padding:0;border-left:0}
+  /* The margin rule turns into a rule under the letterhead. */
+  .line.top>:first-child{padding-bottom:16px;margin-bottom:32px;border-bottom:4px double var(--margin)}
+  h2{font-size:24px;line-height:28px}
+  .sum div:first-child,.sum div:first-child dd{font-size:17px}
+  .ledger td,.ledger thead th:not(:first-child){width:101px;padding-inline:6px}
+  .ledger td{font-size:13px}
+  .ledger th:first-child{padding-right:8px}
+  .entry b{font-size:16px;line-height:20px}
+  .ref span{display:block}
+  .audit th,.audit thead th{font-size:14px}
+  .audit thead th{font-size:13px;line-height:16px}
+  .audit td,.audit thead th:not(:first-child){padding-left:6px}
+  .trail li{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
-<header class="hero">
-<div class="wrap">
-<nav aria-label="Main"><b>ReconPilot</b><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a></nav>
-<h1>Find the money that never reached the bank.</h1>
-<p class="intro">ReconPilot compares a shop's invoices, payments and bank settlements, and lists what does not match.
-Its API client keeps going when an API fails, and its matching rules run in Databricks.
-The shop is fictional. An agent that explains each mismatch and drafts a fix for approval is planned next.</p>
-<dl class="kpis">
-<div class="card"><dt>Planted mismatches found</dt><dd class="num good">$found of $planted</dd><dd class="caption">$false_alarms false alarms in $payments_checked synthetic payments</dd></div>
-<div class="card"><dt>Total rupee value found</dt><dd class="num">$total_value</dd><dd class="caption">Synthetic data, $type_count mismatch types, each valued by its own rule</dd></div>
-<div class="card"><dt>Bank rows kept during API faults</dt><dd class="num good">$ours_kept%</dd><dd class="caption">$total_rows rows, $ours_runs runs. A simple client kept $simple_kept%</dd></div>
-</dl>
+<!-- Breaks the stamp's edge a little, like ink on paper. The word stays readable. -->
+<svg class="ink" aria-hidden="true"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></svg>
+<div class="sheet">
+<header class="line top">
+<div><b>ReconPilot</b><small>Reconciliation statement<br>Torque &amp; Thread<br>(a fictional shop)<br>Measured $recon_date</small></div>
+<div>
+<h1><span class="no">$payments_flagged of $payments_checked</span> payments do not reconcile.</h1>
+<dl class="sum"><div><dt>Value flagged for review</dt><dd>$total_value</dd></div><div><dt>Money gap</dt><dd>₹$money_gap</dd></div><div><dt>Records gap</dt><dd>₹$records_gap</dd></div></dl>
+<p>ReconPilot compares a shop's invoices, payments and bank settlements, and lists what does not match. Its API client keeps going when an API fails, and its matching rules run in Databricks.</p>
+<p>All the data is synthetic. An agent that explains each mismatch and drafts a fix for approval is planned next.</p>
 </div>
 </header>
-<main class="wrap">
-<section aria-labelledby="how">
-<h2 id="how">How it works</h2>
-<p class="lead">Records go one way, from the source systems to a score.</p>
-<ol class="steps">
-<li class="card">
-<svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Stacked records"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.75"/><path d="M4.5 5.5v13c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-13M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75"/></svg>
-<h3>Sources</h3><p>Zoho Books for invoices, Razorpay for payments, ChaosBank for settlements</p></li>
-<li class="card"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
-<svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Retry arrows"><path d="M20 11a8 8 0 0 0-14.3-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.3 4l2.700-2.500M21 20v-5.500h-5.500"/></svg>
-<h3>API client</h3><p>Retries, backoff, token refresh and pagination</p></li>
-<li class="card"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
-<svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Three layers"><path d="M12 3l9 4.500-9 4.500-9-4.500zM3 12l9 4.500 9-4.500M3 16.500L12 21l9-4.500"/></svg>
-<h3>Databricks</h3><p>Bronze keeps raw data, silver cleans it, gold applies the matching rules</p></li>
-<li class="card"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
-<svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Checked list"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l1.500 1.500L12 8M8 15.500l1.500 1.500 2.500-2.500M15 9.500h2M15 16h2"/></svg>
-<h3>Score</h3><p>Gold is compared with an answer key the rules never read</p></li>
-</ol>
-<p class="note">ChaosBank is a fake bank API written for this project, and it fails on purpose. There is a Razorpay client for test mode, but the payments scored here are synthetic and served by ChaosBank.</p>
-</section>
-
-<section aria-labelledby="survival">
-<h2 id="survival">Rows kept when the API fails</h2>
-<p class="lead">Both clients asked ChaosBank for the same $total_rows settlement rows, at the same fault rates. The simple client stops at the first error.</p>
-<div class="card">
-<div class="bars">
-<div><p><b>ReconPilot client</b><span>all rows in $ours_complete of $ours_runs runs</span></p>
-<div class="bar ours"><i style="width:calc((100% - 80px) * $ours_kept / 100)"></i><span class="num">$ours_kept%</span></div></div>
-<div><p><b>Simple client</b><span>all rows in $simple_complete of $simple_runs runs</span></p>
-<div class="bar"><i style="width:calc((100% - 80px) * $simple_kept / 100)"></i><span class="num">$simple_kept%</span></div></div>
-</div>
-<p class="note">Fault rates: $faults. Measured $survival_date.</p>
-</div>
-</section>
-
-<section aria-labelledby="found">
-<h2 id="found">What it found</h2>
-<p class="lead">Each type was planted in the data on purpose. The example is the earliest record found.</p>
-<div class="card table">
-<table role="table">
-<thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Type</th><th role="columnheader" scope="col">Example</th><th role="columnheader" scope="col">Found</th><th role="columnheader" scope="col">Missed</th><th role="columnheader" scope="col">False alarms</th><th role="columnheader" scope="col">Value</th></tr></thead>
-<tbody role="rowgroup">
-$finding_rows
+<main>
+<section class="line" aria-labelledby="statement">
+<div><h2 id="statement">Statement</h2></div>
+<div>
+<table class="ledger">
+<thead><tr><th scope="col">Entry</th><th scope="col">Money gap (₹)</th><th scope="col">Records gap (₹)</th></tr></thead>
+<tbody>
+$ledger_rows
 </tbody>
-<tfoot role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Total</th><td role="cell" class="example"></td><td role="cell" class="num good" data-label="Found">$found of $planted</td>$missed_total$false_total<td role="cell" class="num" data-label="Value">$total_value</td></tr></tfoot>
+<tfoot>
+<tr class="close"><th scope="row">Totals</th><td>$money_gap</td><td>$records_gap</td></tr>
+</tfoot>
 </table>
+<table class="flat">
+<tbody>
+<tr><th scope="row"><b>Value flagged for review</b><span class="rule">Both columns added together. This is not money lost.</span></th><td><b>$total_value</b></td></tr>
+<tr><th scope="row">Payments checked</th><td>$payments_checked</td></tr>
+<tr><th scope="row">Less payments that do not reconcile</th><td class="no">$payments_flagged</td></tr>
+</tbody>
+<tfoot><tr class="close"><th scope="row"><span class="entry">Payments reconciled $matched_stamp</span></th><td>$payments_reconciled</td></tr></tfoot>
+</table>
+<p class="soft" style="margin-top:24px"><b>Money gap:</b> someone still has to pay or be repaid. <b>Records gap:</b> the money moved correctly, but the books are missing an entry.</p>
 </div>
-<div class="card rules">
-<h3>How the rupee value is worked out</h3>
-<dl>
-$value_rules
-</dl>
-</div>
-<p class="note">Measured $recon_date on $invoices_checked invoices and $payments_checked payments. We planted these mistakes ourselves and wrote rules for those same types, so this shows the pipeline works from end to end. It does not predict accuracy on a real shop's data. Counts come from the Databricks run. Values come from the same rules run locally on the same export.</p>
 </section>
 
-<section aria-labelledby="stack">
-<h2 id="stack">Tech stack</h2>
-<ul class="chips"><li>Python</li><li>FastAPI</li><li>httpx</li><li>Databricks</li><li>PySpark</li><li>Zoho Books API</li><li>Razorpay API</li><li>pytest</li><li>ruff</li><li>Docker</li><li>Render</li></ul>
+<section class="line" aria-labelledby="audit">
+<div><h2 id="audit">Check against the answer key</h2></div>
+<div>
+<table class="audit">
+<thead><tr><th scope="col">Type</th><th scope="col">Planted</th><th scope="col">Found</th><th scope="col">Missed</th><th scope="col">False alarms</th><th scope="col">Agrees</th></tr></thead>
+<tbody>
+$audit_rows
+</tbody>
+<tfoot><tr class="close"><th scope="row">Total</th><td>$planted</td><td>$found</td>$missed_total$false_total<td></td></tr></tfoot>
+</table>
+<p style="margin-top:20px"><span class="entry"><span>$found of $planted planted mismatches found</span> $audit_stamp</span></p>
+<p class="soft">Measured on $invoices_checked invoices and $payments_checked payments. We planted these mistakes ourselves and wrote rules for those same types, so this shows the pipeline works from end to end. It does not predict accuracy on a real shop's data. Counts come from the Databricks run. Values come from the same rules run locally on the same export.</p>
+</div>
+</section>
+
+<section class="line" aria-labelledby="survival">
+<div><h2 id="survival">Rows kept when the API fails</h2></div>
+<div class="pair">
+<table class="runs">
+<thead><tr><th scope="col">Rows kept of $total_rows</th><th scope="col">ReconPilot client</th><th scope="col">Simple client</th></tr></thead>
+<tbody>
+$run_rows
+</tbody>
+<tfoot><tr class="close"><th scope="row">Kept overall</th><td class="ok">$ours_kept%</td><td>$simple_kept%</td></tr></tfoot>
+</table>
+<div>
+<p>Both clients asked ChaosBank for the same $total_rows settlement rows, at the same fault rates. The simple client stops at the first error.</p>
+<p>ReconPilot's client got all rows in $ours_complete of $ours_runs runs. The simple client got all rows in $simple_complete of $simple_runs.</p>
+<p class="soft">Fault rates: $faults. Measured $survival_date.</p>
+</div>
+</div>
+</section>
+
+<section class="line" aria-labelledby="how">
+<div><h2 id="how">How it works</h2></div>
+<div>
+<ol class="trail">
+<li><b>Sources</b><span>Zoho Books for invoices, Razorpay for payments, ChaosBank for settlements</span></li>
+<li><b>API client</b><span>Retries, backoff, token refresh and pagination</span></li>
+<li><b>Databricks</b><span>Bronze keeps raw data, silver cleans it, gold applies the matching rules</span></li>
+<li><b>Score</b><span>Gold is compared with an answer key the rules never read</span></li>
+</ol>
+<p class="soft" style="margin-top:20px">ChaosBank is a fake bank API written for this project, and it fails on purpose. There is a Razorpay client for test mode, but the payments scored here are synthetic and served by ChaosBank.</p>
+</div>
+</section>
+
+<section class="line" aria-labelledby="stack">
+<div><h2 id="stack">Tech stack</h2></div>
+<div><ul class="tags"><li>Python</li><li>FastAPI</li><li>httpx</li><li>OAuth2</li><li>Databricks</li><li>PySpark</li><li>Delta Lake</li><li>Zoho Books API</li><li>Razorpay API</li><li>pytest</li><li>ruff</li><li>Docker</li><li>Render</li></ul></div>
 </section>
 </main>
-<footer><div class="wrap"><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a><a href="/api/results">Raw results (JSON)</a></div></footer>
+<footer class="line">
+<div>Built by Nitish T</div>
+<div class="row"><a class="button" href="/api/results">Raw results</a><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a></div>
+</footer>
+</div>
 </body>
 </html>

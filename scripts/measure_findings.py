@@ -29,6 +29,16 @@ VALUE_RULES = {
     "paid_no_invoice": "the payment amount",
     "refund_not_in_books": "the refund amount",
 }
+# money: someone still has to pay or be repaid.
+# records: the money moved correctly, but the books are missing an entry.
+GAPS = {
+    "amount_mismatch": "money",
+    "duplicate_payment": "money",
+    "fee_mismatch": "money",
+    "missing_settlement": "money",
+    "paid_no_invoice": "records",
+    "refund_not_in_books": "records",
+}
 
 
 def read_csv(name: str) -> list[Row]:
@@ -84,6 +94,7 @@ def summarise(found: list[Row]) -> dict[str, Row]:
         rows = [r for r in found if r["type"] == kind]
         example = {k: v for k, v in rows[0].items() if k != "type"} if rows else None
         by_type[kind] = {
+            "gap": GAPS[kind],
             "count": len(rows),
             "value_paise": sum(r["value_paise"] for r in rows),
             "example": example,
@@ -91,10 +102,15 @@ def summarise(found: list[Row]) -> dict[str, Row]:
     return by_type
 
 
+def gap_total(by_type: dict[str, Row], gap: str) -> int:
+    return sum(r["value_paise"] for r in by_type.values() if r["gap"] == gap)
+
+
 def main() -> None:
     names = ["invoices", "payments", "settlements", "book_refunds"]
     tables = {name: read_csv(name) for name in names}
-    by_type = summarise(find_mismatches(**tables))
+    found = find_mismatches(**tables)
+    by_type = summarise(found)
 
     score = json.loads(SCORE_FILE.read_text(encoding="utf-8"))["by_type"]
     for kind, row in by_type.items():
@@ -108,11 +124,14 @@ def main() -> None:
         "source": "scripts/measure_findings.py: the gold rules, run locally on data/export",
         "lane": "synthetic",
         "rows_checked": {name: len(rows) for name, rows in tables.items()},
+        "payments_flagged": len({r["payment_id"] for r in found}),
         "value_rules": VALUE_RULES,
         "by_type": by_type,
         "total": {
             "count": sum(r["count"] for r in by_type.values()),
             "value_paise": sum(r["value_paise"] for r in by_type.values()),
+            "money_gap_paise": gap_total(by_type, "money"),
+            "records_gap_paise": gap_total(by_type, "records"),
         },
     }
     path = RESULTS_DIR / f"recon_findings_{report['date']}.json"

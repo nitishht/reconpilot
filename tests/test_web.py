@@ -20,6 +20,13 @@ def read(name: str) -> dict:
     return json.loads((RESULTS_DIR / name).read_text(encoding="utf-8"))
 
 
+def create_page(folder: Path, survival: dict, recon: dict, findings: dict) -> str:
+    """Write changed results to a folder and return the page made from them."""
+    for name, data in [(SURVIVAL_FILE, survival), (RECON_FILE, recon), (FINDINGS_FILE, findings)]:
+        (folder / name).write_text(json.dumps(data), encoding="utf-8")
+    return TestClient(create_app(folder)).get("/").text
+
+
 def test_health() -> None:
     response = client.get("/health")
     assert response.status_code == 200
@@ -55,14 +62,27 @@ def test_page_numbers_come_from_the_files(tmp_path: Path) -> None:
     recon["by_type"] = {"fee_mismatch": {"tp": 71, "fp": 82, "fn": 20}}
     findings["total"]["value_paise"] = 123456789
     findings["by_type"]["fee_mismatch"]["example"]["invoice_number"] = "<b>INV</b>"
-    for name, data in [(SURVIVAL_FILE, survival), (RECON_FILE, recon), (FINDINGS_FILE, findings)]:
-        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
-
-    page = TestClient(create_app(tmp_path)).get("/").text
-    for text in ["12.3%", "654 of 987", "71 of 91", ">82<", ">20<", "₹12,34,567.89"]:
+    page = create_page(tmp_path, survival, recon, findings)
+    for text in ["12.3%", "654 of 987", ">91<", ">71<", ">82<", ">20<", "₹12,34,567.89"]:
         assert text in page
     for text in ["37 of 37", "100.0%", old_total, "<b>INV</b>"]:
         assert text not in page
+
+
+def test_stamps_and_ticks_follow_the_data(tmp_path: Path) -> None:
+    survival, recon, findings = read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE)
+    good = create_page(tmp_path, survival, recon, findings)
+    assert good.count(">Unmatched<") == len(findings["by_type"])
+    recon["total"]["fn"] = 1  # one missed: the audit total must lose its green stamp
+    bad = create_page(tmp_path, survival, recon, findings)
+    assert bad.count(">Unmatched<") == good.count(">Unmatched<") + 1
+    assert bad.count(">Matched<") == good.count(">Matched<") - 1
+
+
+def test_payments_reconciled_is_checked_less_flagged() -> None:
+    findings = read(FINDINGS_FILE)
+    left = findings["rows_checked"]["payments"] - findings["payments_flagged"]
+    assert f"<td>{left}</td>" in client.get("/").text
 
 
 def test_rupees_use_indian_commas() -> None:
@@ -78,7 +98,9 @@ def test_findings_agree_with_the_score() -> None:
     assert {k: r["count"] for k, r in rows.items()} == {
         k: s["tp"] + s["fp"] for k, s in score.items()
     }
-    assert findings["total"]["value_paise"] == sum(r["value_paise"] for r in rows.values())
+    total = findings["total"]
+    assert total["value_paise"] == sum(r["value_paise"] for r in rows.values())
+    assert total["value_paise"] == total["money_gap_paise"] + total["records_gap_paise"]
 
 
 def test_score_total_is_the_sum_of_the_types() -> None:

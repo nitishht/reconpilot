@@ -1,6 +1,6 @@
 from typing import Any
 
-from scripts.measure_findings import VALUE_RULES, find_mismatches, summarise
+from scripts.measure_findings import GAPS, VALUE_RULES, find_mismatches, summarise
 
 Row = dict[str, Any]
 
@@ -52,4 +52,14 @@ def test_each_type_is_found_with_its_value() -> None:
 
 
 def test_a_type_with_no_rows_is_zero() -> None:
-    assert summarise([])["fee_mismatch"] == {"count": 0, "value_paise": 0, "example": None}
+    assert summarise([])["fee_mismatch"] == {
+        "gap": "money",
+        "count": 0,
+        "value_paise": 0,
+        "example": None,
+    }
+
+
+def test_every_type_has_a_gap() -> None:
+    assert GAPS.keys() == VALUE_RULES.keys()
+    assert set(GAPS.values()) == {"money", "records"}

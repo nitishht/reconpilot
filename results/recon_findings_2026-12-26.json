@@ -9,6 +9,7 @@
     "settlements": 500,
     "book_refunds": 10
   },
+  "payments_flagged": 37,
   "value_rules": {
     "amount_mismatch": "difference between the invoice and the payment",
     "duplicate_payment": "the repeated payment",
@@ -19,6 +20,7 @@
   },
   "by_type": {
     "amount_mismatch": {
+      "gap": "money",
       "count": 6,
       "value_paise": 2532790,
       "example": {
@@ -28,6 +30,7 @@
       }
     },
     "duplicate_payment": {
+      "gap": "money",
       "count": 6,
       "value_paise": 14186000,
       "example": {
@@ -37,6 +40,7 @@
       }
     },
     "fee_mismatch": {
+      "gap": "money",
       "count": 6,
       "value_paise": 124230,
       "example": {
@@ -46,6 +50,7 @@
       }
     },
     "missing_settlement": {
+      "gap": "money",
       "count": 8,
       "value_paise": 13134000,
       "example": {
@@ -55,6 +60,7 @@
       }
     },
     "paid_no_invoice": {
+      "gap": "records",
       "count": 5,
       "value_paise": 14652000,
       "example": {
@@ -64,6 +70,7 @@
       }
     },
     "refund_not_in_books": {
+      "gap": "records",
       "count": 6,
       "value_paise": 15428500,
       "example": {
@@ -75,6 +82,8 @@
   },
   "total": {
     "count": 37,
-    "value_paise": 60057520
+    "value_paise": 60057520,
+    "money_gap_paise": 29977020,
+    "records_gap_paise": 30080500
   }
 }
