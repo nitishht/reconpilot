@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReconPilot results</title>
+<meta name="description" content="ReconPilot finds payments that do not match between invoices, payments and bank settlements. Measured results.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101c1f);--ink:light-dark(#14282c,#e6f0f0);--soft:light-dark(#4b6166,#a3b8bb);--line:light-dark(#cfdcdd,#2c4146);--teal:#0b5c66;--teal-ink:light-dark(#0b5c66,#7fd0d6);--grey:light-dark(#8b9c9f,#71868a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header,section,footer{padding:clamp(28px,5vw,56px) max(5vw,16px,calc((100vw - 1040px)/2))}
+header{background:var(--teal);color:#fff}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;margin:0 0 16px}
+h2{font-size:clamp(23px,3.5vw,30px);line-height:1.2;margin:0 0 12px}
+p{max-width:68ch;margin:0 0 12px}
+a{color:var(--teal-ink)}header a{color:#fff}
+section+section{border-top:1px solid var(--line)}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px;margin:32px 0 0}
+.figures div{border-top:2px solid #fff;padding-top:10px}
+.figures dt{font-size:16px}.figures dd{margin:0;font-size:clamp(38px,6vw,54px);font-weight:700;line-height:1.1}
+.flow{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
+.flow li{position:relative;border:1px solid var(--line);border-radius:6px;padding:14px}
+.flow li+li::before{content:"\2192";position:absolute;left:-26px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--teal-ink)}
+.flow b{display:block}.flow span,.note{color:var(--soft);font-size:15px}
+.bar{margin:18px 0}.bar p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;max-width:none;margin:0 0 6px}
+.track{background:var(--line);height:26px;border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--grey)}.ours i{background:light-dark(#0b5c66,#45aab3)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left}tbody th{font-weight:400}tfoot{font-weight:700}
+@media(max-width:760px){.flow{grid-template-columns:1fr}.flow li+li::before{content:"\2193";left:50%;top:-31px;transform:translateX(-50%)}}
+@media(max-width:480px){table{font-size:14px}th,td{padding:9px 3px}}
+</style>
+</head>
+<body>
+<header>
+<h1>ReconPilot</h1>
+<p>ReconPilot finds money that does not match between a shop's invoices, payments and bank settlements.</p>
+<p>It collects records through an API client built to survive failures, then checks them with matching rules in Databricks.</p>
+<p>The shop, Torque &amp; Thread, is fictional. An agent that explains each mismatch and drafts a fix for approval is planned next.</p>
+<dl class="figures">
+<div><dt>planted mismatches found</dt><dd>$found of $planted</dd></div>
+<div><dt>false alarms</dt><dd>$false_alarms</dd></div>
+<div><dt>of bank rows kept while the API was failing</dt><dd>$ours_kept%</dd></div>
+</dl>
+</header>
+<main>
+<section>
+<h2>How it works</h2>
+<ol class="flow">
+<li><b>Sources</b><span>Zoho Books for invoices, Razorpay for payments, ChaosBank for bank settlements</span></li>
+<li><b>API client</b><span>Retries, backoff, token refresh and pagination</span></li>
+<li><b>Databricks</b><span>Bronze keeps raw data, silver cleans it, gold applies the matching rules</span></li>
+<li><b>Score</b><span>Gold is compared with an answer key the rules never read</span></li>
+</ol>
+<p class="note" style="margin-top:20px">ChaosBank is a fake bank API written for this project. It fails on purpose. There is a Razorpay client for test mode, but the payments scored below are synthetic and served by ChaosBank.</p>
+</section>
+<section>
+<h2>Rows kept when the API fails</h2>
+<p>Both clients fetched the same $total_rows settlement rows from ChaosBank, at the same fault rates. The simple client stops at the first error.</p>
+<div class="bar ours"><p><b>ReconPilot client: $ours_kept% kept</b><span>all rows in $ours_complete of $ours_runs runs</span></p><div class="track"><i style="width:$ours_kept%"></i></div></div>
+<div class="bar"><p><b>Simple client: $simple_kept% kept</b><span>all rows in $simple_complete of $simple_runs runs</span></p><div class="track"><i style="width:$simple_kept%"></i></div></div>
+<p class="note">Fault rates: $faults. Measured $survival_date.</p>
+</section>
+<section>
+<h2>Mismatches found, by type</h2>
+<table>
+<thead><tr><th scope="col">Type</th><th scope="col">Planted</th><th scope="col">Found</th><th scope="col">Missed</th><th scope="col">False alarms</th></tr></thead>
+<tbody>
+$score_rows
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td>$planted</td><td>$found</td><td>$missed</td><td>$false_alarms</td></tr></tfoot>
+</table>
+<p class="note">Measured $recon_date on synthetic data. We planted these mistakes ourselves and wrote rules for those same types, so this shows the pipeline works from end to end. It does not predict accuracy on a real shop's data.</p>
+</section>
+</main>
+<footer style="border-top:1px solid var(--line)">
+<p><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a> &nbsp; <a href="/api/results">Raw results (JSON)</a></p>
+</footer>
+</body>
+</html>

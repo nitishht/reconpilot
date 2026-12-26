@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: reconpilot
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit

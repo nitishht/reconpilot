@@ -1,0 +1,7 @@
+# Send nothing to the build except these.
+*
+!pyproject.toml
+!src
+!results
+**/__pycache__
+**/*.egg-info

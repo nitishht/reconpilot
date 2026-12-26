@@ -1,0 +1,48 @@
+{
+  "what": "Planted mismatches found by the Databricks gold rules, scored against the answer key",
+  "date": "2026-12-26",
+  "source": "Databricks/04_score.ipynb",
+  "lane": "synthetic",
+  "scored_on": [
+    "mismatch_type",
+    "payment_id"
+  ],
+  "by_type": {
+    "amount_mismatch": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0
+    },
+    "duplicate_payment": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0
+    },
+    "fee_mismatch": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0
+    },
+    "missing_settlement": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 0
+    },
+    "paid_no_invoice": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0
+    },
+    "refund_not_in_books": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0
+    }
+  },
+  "total": {
+    "planted": 37,
+    "tp": 37,
+    "fp": 0,
+    "fn": 0
+  }
+}
