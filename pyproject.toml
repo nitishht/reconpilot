@@ -17,3 +17,5 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
+[tool.ruff.lint.per-file-ignores]
+"Databricks/*" = ["F821"]  # spark and dbutils exist only inside Databricks
