@@ -3,7 +3,15 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from reconpilot.web.app import RECON_FILE, RESULTS_DIR, SURVIVAL_FILE, app, create_app
+from reconpilot.web.app import (
+    FINDINGS_FILE,
+    RECON_FILE,
+    RESULTS_DIR,
+    SURVIVAL_FILE,
+    app,
+    create_app,
+    rupees,
+)
 
 client = TestClient(app)
 
@@ -18,10 +26,14 @@ def test_health() -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_api_returns_both_files_unchanged() -> None:
+def test_api_returns_the_files_unchanged() -> None:
     response = client.get("/api/results")
     assert response.status_code == 200
-    assert response.json() == {"survival": read(SURVIVAL_FILE), "recon_score": read(RECON_FILE)}
+    assert response.json() == {
+        "survival": read(SURVIVAL_FILE),
+        "recon_score": read(RECON_FILE),
+        "recon_findings": read(FINDINGS_FILE),
+    }
 
 
 def test_home_shows_results_and_github_link() -> None:
@@ -30,25 +42,43 @@ def test_home_shows_results_and_github_link() -> None:
     assert response.headers["content-type"].startswith("text/html")
     total = read(RECON_FILE)["total"]
     assert f"{total['tp']} of {total['planted']}" in response.text
-    assert f"{read(SURVIVAL_FILE)['summary']['simple']['kept_percent']}% kept" in response.text
+    assert f"{read(SURVIVAL_FILE)['summary']['simple']['kept_percent']}%" in response.text
     assert "https://github.com/nitishht/reconpilot" in response.text
 
 
 def test_page_numbers_come_from_the_files(tmp_path: Path) -> None:
-    """Change the files and the page must change: nothing is typed into the HTML."""
-    survival, recon = read(SURVIVAL_FILE), read(RECON_FILE)
+    """Change the files and the page must change: no result is typed into the HTML."""
+    survival, recon, findings = read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE)
+    old_total = rupees(findings["total"]["value_paise"])
     survival["summary"]["ours"]["kept_percent"] = 12.3
     recon["total"] = {"planted": 987, "tp": 654, "fp": 321, "fn": 333}
     recon["by_type"] = {"fee_mismatch": {"tp": 71, "fp": 82, "fn": 20}}
-    (tmp_path / SURVIVAL_FILE).write_text(json.dumps(survival), encoding="utf-8")
-    (tmp_path / RECON_FILE).write_text(json.dumps(recon), encoding="utf-8")
+    findings["total"]["value_paise"] = 123456789
+    findings["by_type"]["fee_mismatch"]["example"]["invoice_number"] = "<b>INV</b>"
+    for name, data in [(SURVIVAL_FILE, survival), (RECON_FILE, recon), (FINDINGS_FILE, findings)]:
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
 
     page = TestClient(create_app(tmp_path)).get("/").text
-    assert "12.3% kept" in page
-    assert "654 of 987" in page
-    assert "<td>91</td><td>71</td><td>20</td><td>82</td>" in page
-    assert "37" not in page
-    assert "100.0%" not in page
+    for text in ["12.3%", "654 of 987", "71 of 91", ">82<", ">20<", "₹12,34,567.89"]:
+        assert text in page
+    for text in ["37 of 37", "100.0%", old_total, "<b>INV</b>"]:
+        assert text not in page
+
+
+def test_rupees_use_indian_commas() -> None:
+    assert rupees(5) == "₹0.05"
+    assert rupees(99999) == "₹999.99"
+    assert rupees(100000) == "₹1,000.00"
+    assert rupees(1234567890) == "₹1,23,45,678.90"
+
+
+def test_findings_agree_with_the_score() -> None:
+    score, findings = read(RECON_FILE)["by_type"], read(FINDINGS_FILE)
+    rows = findings["by_type"]
+    assert {k: r["count"] for k, r in rows.items()} == {
+        k: s["tp"] + s["fp"] for k, s in score.items()
+    }
+    assert findings["total"]["value_paise"] == sum(r["value_paise"] for r in rows.values())
 
 
 def test_score_total_is_the_sum_of_the_types() -> None:

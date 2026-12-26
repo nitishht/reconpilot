@@ -1,0 +1,80 @@
+{
+  "what": "Rupee value of the mismatches found, by type",
+  "date": "2026-12-26",
+  "source": "scripts/measure_findings.py: the gold rules, run locally on data/export",
+  "lane": "synthetic",
+  "rows_checked": {
+    "invoices": 497,
+    "payments": 508,
+    "settlements": 500,
+    "book_refunds": 10
+  },
+  "value_rules": {
+    "amount_mismatch": "difference between the invoice and the payment",
+    "duplicate_payment": "the repeated payment",
+    "fee_mismatch": "extra fee above the agreed rate, before tax",
+    "missing_settlement": "the full payment",
+    "paid_no_invoice": "the payment amount",
+    "refund_not_in_books": "the refund amount"
+  },
+  "by_type": {
+    "amount_mismatch": {
+      "count": 6,
+      "value_paise": 2532790,
+      "example": {
+        "invoice_number": "INV-000065",
+        "payment_id": "pay_r3LgEbCWxVwI8U",
+        "value_paise": 119840
+      }
+    },
+    "duplicate_payment": {
+      "count": 6,
+      "value_paise": 14186000,
+      "example": {
+        "invoice_number": "INV-000069",
+        "payment_id": "pay_Plc8Aft8WQYiZ9",
+        "value_paise": 1899000
+      }
+    },
+    "fee_mismatch": {
+      "count": 6,
+      "value_paise": 124230,
+      "example": {
+        "invoice_number": "INV-000047",
+        "payment_id": "pay_jMAzpRyquwFNqg",
+        "value_paise": 6980
+      }
+    },
+    "missing_settlement": {
+      "count": 8,
+      "value_paise": 13134000,
+      "example": {
+        "invoice_number": "INV-000033",
+        "payment_id": "pay_VTFfg1pXDNlKN0",
+        "value_paise": 1549000
+      }
+    },
+    "paid_no_invoice": {
+      "count": 5,
+      "value_paise": 14652000,
+      "example": {
+        "invoice_number": "INV-000002",
+        "payment_id": "pay_AdQrqEoMJJlEuz",
+        "value_paise": 2147000
+      }
+    },
+    "refund_not_in_books": {
+      "count": 6,
+      "value_paise": 15428500,
+      "example": {
+        "invoice_number": "INV-000004",
+        "payment_id": "pay_YnNot1U6Lvs0YE",
+        "value_paise": 945000
+      }
+    }
+  },
+  "total": {
+    "count": 37,
+    "value_paise": 60057520
+  }
+}

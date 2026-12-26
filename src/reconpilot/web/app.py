@@ -18,25 +18,75 @@ RESULTS_DIR = Path(__file__).resolve().parents[3] / "results"
 PAGE = Path(__file__).with_name("index.html")
 SURVIVAL_FILE = "survival_2026-12-23_67a8e0b.json"
 RECON_FILE = "recon_score_2026-12-26.json"
+FINDINGS_FILE = "recon_findings_2026-12-26.json"
 
 
 def load_results(results_dir: Path) -> dict[str, Row]:
-    files = {"survival": SURVIVAL_FILE, "recon_score": RECON_FILE}
+    files = {
+        "survival": SURVIVAL_FILE,
+        "recon_score": RECON_FILE,
+        "recon_findings": FINDINGS_FILE,
+    }
     return {
         key: json.loads((results_dir / name).read_text(encoding="utf-8"))
         for key, name in files.items()
     }
 
 
-def score_rows(by_type: dict[str, Row]) -> str:
-    """One table row per mismatch type."""
+def rupees(paise: int) -> str:
+    """12345678 paise -> ₹1,23,456.78 (Indian grouping: last 3 digits, then pairs)."""
+    whole, cents = divmod(paise, 100)
+    head, tail = str(whole)[:-3], str(whole)[-3:]
+    pairs = []
+    while head:
+        pairs.insert(0, head[-2:])
+        head = head[:-2]
+    return f"₹{','.join([*pairs, tail])}.{cents:02d}"
+
+
+def label(kind: str) -> str:
+    return escape(kind.replace("_", " ").capitalize())
+
+
+def count_cell(name: str, count: int) -> str:
+    """Missed and false alarm counts turn red only when there is something wrong."""
+    css = "num bad" if count else "num"
+    return f'<td role="cell" class="{css}" data-label="{name}">{count}</td>'
+
+
+def example_cell(example: Row | None) -> str:
+    if example is None:
+        return '<td role="cell" class="example" data-label="Example">None</td>'
+    number, payment = escape(example["invoice_number"]), escape(example["payment_id"])
+    return (
+        '<td role="cell" class="example" data-label="Example">'
+        f"<code>{number}</code><code>{payment}</code>"
+        f'<span class="num">{rupees(example["value_paise"])}</span></td>'
+    )
+
+
+def finding_rows(score: dict[str, Row], findings: dict[str, Row]) -> str:
+    """One table row per mismatch type: score, value and one example record."""
     rows = []
-    for name, s in by_type.items():
-        label = escape(name.replace("_", " ").capitalize())
-        cells = [s["tp"] + s["fn"], s["tp"], s["fn"], s["fp"]]  # planted, found, missed, false
-        numbers = "".join(f"<td>{int(n)}</td>" for n in cells)
-        rows.append(f'<tr><th scope="row">{label}</th>{numbers}</tr>')
+    for kind, s in score.items():
+        found = findings[kind]
+        rows.append(
+            '<tr role="row">'
+            f'<th role="rowheader" scope="row"><span class="pill {escape(kind)}">'
+            f"{label(kind)}</span></th>"
+            f"{example_cell(found['example'])}"
+            f'<td role="cell" class="num good" data-label="Found">{s["tp"]} of '
+            f"{s['tp'] + s['fn']}</td>"
+            f"{count_cell('Missed', s['fn'])}{count_cell('False alarms', s['fp'])}"
+            f'<td role="cell" class="num" data-label="Value">{rupees(found["value_paise"])}</td>'
+            "</tr>"
+        )
     return "\n".join(rows)
+
+
+def value_rules(rules: dict[str, str]) -> str:
+    items = [f"<div><dt>{label(k)}</dt><dd>{escape(text)}</dd></div>" for k, text in rules.items()]
+    return "\n".join(items)
 
 
 def fault_text(faults: Row) -> str:
@@ -52,6 +102,7 @@ def fault_text(faults: Row) -> str:
 
 def render_page(results: dict[str, Row]) -> str:
     survival, recon = results["survival"], results["recon_score"]
+    findings = results["recon_findings"]
     simple, ours = survival["summary"]["simple"], survival["summary"]["ours"]
     values = {
         "ours_kept": ours["kept_percent"],
@@ -68,10 +119,20 @@ def render_page(results: dict[str, Row]) -> str:
         "missed": recon["total"]["fn"],
         "false_alarms": recon["total"]["fp"],
         "recon_date": recon["date"],
+        "type_count": len(recon["by_type"]),
+        "payments_checked": findings["rows_checked"]["payments"],
+        "invoices_checked": findings["rows_checked"]["invoices"],
+        "total_value": rupees(findings["total"]["value_paise"]),
     }
     safe = {key: escape(str(value)) for key, value in values.items()}
     page = Template(PAGE.read_text(encoding="utf-8"))
-    return page.substitute(safe, score_rows=score_rows(recon["by_type"]))
+    return page.substitute(
+        safe,
+        finding_rows=finding_rows(recon["by_type"], findings["by_type"]),
+        value_rules=value_rules(findings["value_rules"]),
+        missed_total=count_cell("Missed", recon["total"]["fn"]),
+        false_total=count_cell("False alarms", recon["total"]["fp"]),
+    )
 
 
 def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
