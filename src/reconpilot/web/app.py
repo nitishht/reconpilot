@@ -43,6 +43,8 @@ WORKSPACE_PAGE = WEB_DIR / "app.html"
 SURVIVAL_FILE = "survival_2026-12-23_67a8e0b.json"
 RECON_FILE = "recon_score_2026-12-26.json"
 FINDINGS_FILE = "recon_findings_2026-12-26.json"
+EVAL_FILE = "eval_2026-12-27_383560e_gemini-3.5-flash-lite.json"
+RESULTS_URL = "https://github.com/nitishht/reconpilot/blob/main/results"
 
 
 class Question(BaseModel):
@@ -54,6 +56,7 @@ def load_results(results_dir: Path) -> dict[str, Row]:
         "survival": SURVIVAL_FILE,
         "recon_score": RECON_FILE,
         "recon_findings": FINDINGS_FILE,
+        "agent_eval": EVAL_FILE,
     }
     return {
         key: json.loads((results_dir / name).read_text(encoding="utf-8"))
@@ -194,6 +197,9 @@ def render_page(results: dict[str, Row]) -> str:
         "total_value": rupees(findings["total"]["value_paise"]),
         "money_gap": rupees(findings["total"]["money_gap_paise"]),
         "records_gap": rupees(findings["total"]["records_gap_paise"]),
+        "eval_passed": results["agent_eval"]["total"]["passed"],
+        "eval_questions": results["agent_eval"]["total"]["questions"],
+        "eval_url": f"{RESULTS_URL}/{EVAL_FILE}",
     }
     safe = {key: escape(str(value)) for key, value in values.items()}
     page = Template(PAGE.read_text(encoding="utf-8"))

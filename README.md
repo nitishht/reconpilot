@@ -81,8 +81,9 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 - **30 frozen questions in 5 groups:** lookup, investigation, multi-step, cannot answer, and prompt injection. Another 10 dev questions are kept separate, and only those may guide fixes.
 - **Frozen means frozen.** [`evals/FROZEN.txt`](evals/FROZEN.txt) holds the SHA-256 of the questions, and `evals/score.py` refuses to run if they change.
 - **Before fixes: [26 of 30](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json).** Of the 4 failures, 3 found the right cause but left out the amount, and 1 (M02) didn't say what the fee should have been.
-- **One pass depends on a late scorer change.** I07 passes because of answer phrasings added to the scorer just before the run. Without them the score is 25 of 30.
+- **One pass depends on a late scorer change.** I07 passes because of answer phrasings added to the scorer just before the run. Without them the score is [25 of 30](results/eval_before_rescored_2026-12-27.json).
 - **Known blind spot:** the scorer checks words, not whether the agent's claims about its own work are true. In C02 it said it had looked, but it had called no tools.
+- The prompt fix was written after reading the frozen failures, so the after score may be a little optimistic. The dev questions are the check.
 - **Planned:** the run after fixes, and a comparison with an open model (Gemma). Neither has a score yet. The live agent already has the changed prompt, so the score above is for the version before it.
 
 ## Model choice

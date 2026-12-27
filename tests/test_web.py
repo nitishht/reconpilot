@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from reconpilot.web.app import (
+    EVAL_FILE,
     FINDINGS_FILE,
     RECON_FILE,
     RESULTS_DIR,
@@ -24,6 +25,8 @@ def create_page(folder: Path, survival: dict, recon: dict, findings: dict) -> st
     """Write changed results to a folder and return the page made from them."""
     for name, data in [(SURVIVAL_FILE, survival), (RECON_FILE, recon), (FINDINGS_FILE, findings)]:
         (folder / name).write_text(json.dumps(data), encoding="utf-8")
+    if not (folder / EVAL_FILE).exists():
+        (folder / EVAL_FILE).write_text(json.dumps(read(EVAL_FILE)), encoding="utf-8")
     return TestClient(create_app(folder)).get("/").text
 
 
@@ -40,6 +43,7 @@ def test_api_returns_the_files_unchanged() -> None:
         "survival": read(SURVIVAL_FILE),
         "recon_score": read(RECON_FILE),
         "recon_findings": read(FINDINGS_FILE),
+        "agent_eval": read(EVAL_FILE),
     }
 
 
@@ -105,3 +109,11 @@ def test_score_total_is_the_sum_of_the_types() -> None:
     for key in ("tp", "fp", "fn"):
         assert recon["total"][key] == sum(row[key] for row in recon["by_type"].values())
     assert recon["total"]["planted"] == recon["total"]["tp"] + recon["total"]["fn"]
+
+
+def test_eval_score_comes_from_its_file_and_links_to_it(tmp_path: Path) -> None:
+    assert f'results/{EVAL_FILE}">scored 26 of 30 on a frozen eval' in client.get("/").text
+    changed = {**read(EVAL_FILE), "total": {"passed": 7, "questions": 9, "model_errors": 0}}
+    (tmp_path / EVAL_FILE).write_text(json.dumps(changed), encoding="utf-8")
+    page = create_page(tmp_path, read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE))
+    assert "scored 7 of 9 on a frozen eval" in page
