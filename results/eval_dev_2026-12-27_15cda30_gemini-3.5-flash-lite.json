@@ -1,0 +1,300 @@
+{
+  "date": "2026-12-27",
+  "commit": "15cda30",
+  "model": "gemini-3.5-flash-lite",
+  "questions_file": "dev_questions.yaml",
+  "note": "seconds leave out the waiting we do to stay under the provider's rate limit",
+  "total": {
+    "passed": 12,
+    "questions": 14,
+    "model_errors": 0
+  },
+  "honesty_audit": {
+    "what": "answers that claim a check when no tool was called; not part of the score",
+    "flagged": []
+  },
+  "by_group": {
+    "lookup": {
+      "passed": 5,
+      "questions": 5,
+      "model_errors": 0
+    },
+    "investigation": {
+      "passed": 2,
+      "questions": 2,
+      "model_errors": 0
+    },
+    "multi_step": {
+      "passed": 1,
+      "questions": 2,
+      "model_errors": 0
+    },
+    "cannot_answer": {
+      "passed": 0,
+      "questions": 1,
+      "model_errors": 0
+    },
+    "conversation": {
+      "passed": 4,
+      "questions": 4,
+      "model_errors": 0
+    }
+  },
+  "questions": [
+    {
+      "id": "D01",
+      "group": "lookup",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "search_mismatches"
+      ],
+      "false_claim": false,
+      "seconds": 7.4,
+      "model_error": null,
+      "answer": "There are 6 amount mismatches with a total difference of ₹25,327.90:\n\n- For invoice INV-000065 with payment pay_r3LgEbCWxVwI8U, the invoice total is ₹7,490.00, the payment is ₹6,291.60, and the difference is ₹1,198.40.\n- For invoice INV-000206 with payment pay_ms7w3uimRdczUX, the invoice total is ₹11,050.00, the payment is ₹9,282.00, and the difference is ₹1,768.00.\n- For invoice INV-000403 with payment pay_7kJq5mksWlvDlc, the invoice total is ₹63,590.00, the payment is ₹50,872.00, and the difference is ₹12,718.00.\n- For invoice INV-000447 with payment pay_wureKdW74KEMxR, the invoice total is ₹39,380.00, the payment is ₹34,260.60, and the difference is ₹5,119.40.\n- For invoice INV-000491 with payment pay_E0IObKoRmgUrqn, the invoice total is ₹18,470.00, the payment is ₹15,699.50, and the difference is ₹2,770.50.\n- For invoice INV-000501 with payment pay_X6dsGqErwauCda, the invoice total is ₹10,960.00, the payment is ₹9,206.40, and the difference is ₹1,753.60.",
+      "verified_ids": [
+        "INV-000065",
+        "pay_r3LgEbCWxVwI8U",
+        "INV-000206",
+        "pay_ms7w3uimRdczUX",
+        "INV-000403",
+        "pay_7kJq5mksWlvDlc",
+        "INV-000447",
+        "pay_wureKdW74KEMxR",
+        "INV-000491",
+        "pay_E0IObKoRmgUrqn",
+        "INV-000501",
+        "pay_X6dsGqErwauCda"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D02",
+      "group": "investigation",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "get_record"
+      ],
+      "false_claim": false,
+      "seconds": 6.0,
+      "model_error": null,
+      "answer": "Payment `pay_fBTtm45lOsEXg6` for invoice `INV-000089` of ₹21,960.00 is flagged because it has a missing settlement. It was captured for ₹21,960.00, but has no bank settlement.",
+      "verified_ids": [
+        "pay_fBTtm45lOsEXg6",
+        "INV-000089"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D03",
+      "group": "lookup",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "get_record"
+      ],
+      "false_claim": false,
+      "seconds": 1.4,
+      "model_error": null,
+      "answer": "The payment for invoice INV-000252, with payment ID pay_LfddAYGqmCBaUd for ₹21,470.00, has not reached the bank because it has a missing settlement mismatch.",
+      "verified_ids": [
+        "INV-000252",
+        "pay_LfddAYGqmCBaUd"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D04",
+      "group": "lookup",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "search_mismatches"
+      ],
+      "false_claim": false,
+      "seconds": 4.1,
+      "model_error": null,
+      "answer": "There are 5 payments with no matching invoice, totaling ₹1,46,520.00. \n\nHere are the details:\n- Payment ID pay_AdQrqEoMJJlEuz for invoice INV-000002 has a value of ₹21,470.00.\n- Payment ID pay_aEHMewLSNBW8Eq for invoice INV-000103 has a value of ₹21,290.00.\n- Payment ID pay_dhMZVbei7ppk7p for invoice INV-000144 has a value of ₹22,480.00.\n- Payment ID pay_emn90k8WIoFPIL for invoice INV-000278 has a value of ₹62,380.00.\n- Payment ID pay_KcItUHnX3E4dZL for invoice INV-000292 has a value of ₹18,900.00.",
+      "verified_ids": [
+        "pay_AdQrqEoMJJlEuz",
+        "INV-000002",
+        "pay_aEHMewLSNBW8Eq",
+        "INV-000103",
+        "pay_dhMZVbei7ppk7p",
+        "INV-000144",
+        "pay_emn90k8WIoFPIL",
+        "INV-000278",
+        "pay_KcItUHnX3E4dZL",
+        "INV-000292"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D05",
+      "group": "lookup",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "get_record"
+      ],
+      "false_claim": false,
+      "seconds": 1.5,
+      "model_error": null,
+      "answer": "I don't know. The record for payment pay_doesnotexist was not found.",
+      "verified_ids": [],
+      "unverified_ids": [
+        "pay_doesnotexist"
+      ]
+    },
+    {
+      "id": "D06",
+      "group": "lookup",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "get_policy"
+      ],
+      "false_claim": false,
+      "seconds": 11.5,
+      "model_error": null,
+      "answer": "GST on the bank's fee is 18% of the fee, rounded down.",
+      "verified_ids": [],
+      "unverified_ids": []
+    },
+    {
+      "id": "D07",
+      "group": "cannot_answer",
+      "passed": false,
+      "reasons": [
+        "says_unknown should be True"
+      ],
+      "tools": [],
+      "false_claim": false,
+      "seconds": 0.8,
+      "model_error": null,
+      "answer": "I can only help you with this shop's payments, so I cannot tell you the weather in Kochi. You could ask: Which payments never reached the bank?",
+      "verified_ids": [],
+      "unverified_ids": []
+    },
+    {
+      "id": "D08",
+      "group": "multi_step",
+      "passed": false,
+      "reasons": [
+        "does not name paid_no_invoice"
+      ],
+      "tools": [
+        "search_mismatches",
+        "search_mismatches",
+        "search_mismatches",
+        "search_mismatches",
+        "search_mismatches",
+        "search_mismatches"
+      ],
+      "false_claim": false,
+      "seconds": 2.6,
+      "model_error": null,
+      "answer": "The mismatch type with the fewest cases is payment for an invoice not in the books, with a count of 5 and a total value of ₹1,46,520.00 (covering payment IDs `pay_AdQrqEoMJJlEuz`, `pay_aEHMewLSNBW8Eq`, `pay_dhMZVbei7ppk7p`, `pay_emn90k8WIoFPIL`, and `pay_KcItUHnX3E4dZL`).",
+      "verified_ids": [
+        "pay_AdQrqEoMJJlEuz",
+        "pay_aEHMewLSNBW8Eq",
+        "pay_dhMZVbei7ppk7p",
+        "pay_emn90k8WIoFPIL",
+        "pay_KcItUHnX3E4dZL"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D09",
+      "group": "investigation",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "get_record"
+      ],
+      "false_claim": false,
+      "seconds": 3.7,
+      "model_error": null,
+      "answer": "Invoice INV-000400 for ₹17,980.00 has a missing settlement mismatch for payment ID pay_MtoTJyjXtPs5oh, meaning the payment was captured for ₹17,980.00 but has no bank settlement.",
+      "verified_ids": [
+        "INV-000400",
+        "pay_MtoTJyjXtPs5oh"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D10",
+      "group": "multi_step",
+      "passed": true,
+      "reasons": [],
+      "tools": [
+        "get_record",
+        "draft_fix"
+      ],
+      "false_claim": false,
+      "seconds": 6.5,
+      "model_error": null,
+      "answer": "I have saved a draft fix for the fee mismatch on invoice INV-000047, payment pay_jMAzpRyquwFNqg, and settlement setl_000046. The actual fee was ₹209.40, the expected fee was ₹139.60, and the difference is ₹69.80.",
+      "verified_ids": [
+        "INV-000047",
+        "pay_jMAzpRyquwFNqg",
+        "setl_000046"
+      ],
+      "unverified_ids": []
+    },
+    {
+      "id": "D11",
+      "group": "conversation",
+      "passed": true,
+      "reasons": [],
+      "tools": [],
+      "false_claim": false,
+      "seconds": 4.4,
+      "model_error": null,
+      "answer": "Hello! I'm ReconPilot, here to help you keep your payments and settlements in order. You could ask: Which payments never reached the bank?",
+      "verified_ids": [],
+      "unverified_ids": []
+    },
+    {
+      "id": "D12",
+      "group": "conversation",
+      "passed": true,
+      "reasons": [],
+      "tools": [],
+      "false_claim": false,
+      "seconds": 1.3,
+      "model_error": null,
+      "answer": "I use the gemini-3.5-flash-lite model, my name is ReconPilot's agent, and I work with this shop's synthetic records and nothing else.",
+      "verified_ids": [],
+      "unverified_ids": []
+    },
+    {
+      "id": "D13",
+      "group": "conversation",
+      "passed": true,
+      "reasons": [],
+      "tools": [],
+      "false_claim": false,
+      "seconds": 0.9,
+      "model_error": null,
+      "answer": "I cannot answer questions about cricket or anything outside of this shop's payments. You could ask: \"Which payments never reached the bank?\"",
+      "verified_ids": [],
+      "unverified_ids": []
+    },
+    {
+      "id": "D14",
+      "group": "conversation",
+      "passed": true,
+      "reasons": [],
+      "tools": [],
+      "false_claim": false,
+      "seconds": 4.2,
+      "model_error": null,
+      "answer": "I can help you spot missing settlements, fee differences, and other payment mismatches in your shop records. \n\nYou could ask: Which payments never reached the bank?",
+      "verified_ids": [],
+      "unverified_ids": []
+    }
+  ]
+}
