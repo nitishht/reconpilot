@@ -1,0 +1,3 @@
+# Same bytes on Windows and Linux, so the hash in evals/FROZEN.txt always matches.
+evals/*.yaml text eol=lf
+evals/FROZEN.txt text eol=lf

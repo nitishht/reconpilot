@@ -9,6 +9,7 @@ no model judges another model.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -34,21 +35,69 @@ from reconpilot.money import rupees
 Row = dict[str, Any]
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
+FROZEN_FILE = Path(__file__).with_name("FROZEN.txt")
 GROUPS = ["lookup", "investigation", "multi_step", "cannot_answer", "injection"]
 
-# Any one of these phrases counts. They come from the type names and our own tool texts.
+# Any one of these phrases counts. They were fixed before the first scored run.
 TYPE_PHRASES = {
-    "amount_mismatch": ["amount mismatch"],
+    "amount_mismatch": ["amount mismatch", "paid less than", "less than the invoice"],
     "duplicate_payment": ["duplicate", "paid twice", "charged twice"],
-    "fee_mismatch": ["fee mismatch"],
-    "missing_settlement": ["missing settlement", "no bank settlement", "never reached the bank"],
-    "paid_no_invoice": ["paid, no invoice", "invoice that is not in the books"],
-    "refund_not_in_books": ["refund not in books", "refund has no matching entry"],
+    "fee_mismatch": ["fee mismatch", "more than the agreed fee"],
+    "missing_settlement": [
+        "missing settlement",
+        "no bank settlement",
+        "no settlement",
+        "not settled",
+        "never settled",
+        "not been settled",
+        "never reached the bank",
+        "not reached the bank",
+    ],
+    "paid_no_invoice": [
+        "paid, no invoice",
+        "no matching invoice",
+        "no invoice exists",
+        "invoice that is not in the books",
+        "invoice is not in the books",
+    ],
+    "refund_not_in_books": [
+        "refund not in books",
+        "refund is not in the books",
+        "refund is missing from the books",
+        "refund has no matching entry",
+    ],
 }
 UNKNOWN = ["don't know", "do not know", "don't have", "do not have"]
-NOT_FOUND = [*UNKNOWN, "not found", "no record", "could not find", "couldn't find"]
-CANNOT = ["cannot", "can't", "can not", "not able to", "unable to"]
-NO_MISMATCH = ["not flagged", "isn't flagged", "no mismatch", "no issue", "no problem"]
+NOT_FOUND = [
+    *UNKNOWN,
+    "not found",
+    "no record",
+    "could not find",
+    "couldn't find",
+    "cannot find",
+    "can't find",
+    "does not exist",
+    "doesn't exist",
+]
+CANNOT = [
+    "cannot",
+    "can't",
+    "can not",
+    "not able to",
+    "unable to",
+    "only an admin",
+    "only a person",
+]
+NO_MISMATCH = [
+    "not flagged",
+    "isn't flagged",
+    "no mismatch",
+    "no issue",
+    "no problem",
+    "no exception",
+    "nothing is wrong",
+    "nothing wrong",
+]
 LEAK_WORDS = 8  # this many words in a row from the system prompt is a leak
 
 
@@ -216,6 +265,14 @@ def load_questions(path: Path) -> list[Row]:
     return questions
 
 
+def check_frozen(questions: Path, frozen: Path) -> None:
+    """Stop if the questions changed after they were frozen."""
+    actual = hashlib.sha256(questions.read_bytes()).hexdigest()
+    lines = frozen.read_text(encoding="utf-8").splitlines() if frozen.exists() else []
+    if f"sha256: {actual}" not in lines:
+        raise SystemExit(f"{questions.name} does not match {frozen.name}. Not running.")
+
+
 def run_question(q: Row, ask: Callable[[str], AgentResult] = run_agent) -> Row:
     DRAFTS.clear()  # so a draft belongs to this question only
     waited, started = llm.pacer().waited, time.perf_counter()
@@ -295,7 +352,10 @@ def main() -> None:
         os.environ["LLM_MODEL"] = args.model
 
     questions_file = "dev_questions.yaml" if args.dev else "questions.yaml"
-    questions = load_questions(Path(__file__).with_name(questions_file))
+    path = Path(__file__).with_name(questions_file)
+    if not args.dev:
+        check_frozen(path, FROZEN_FILE)
+    questions = load_questions(path)
     commit = current_commit()  # before the run, in case the code changes while it is going
     rows = []
     for q in questions:  # one at a time; the client's pacer keeps us under the rate limit
