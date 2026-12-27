@@ -28,6 +28,7 @@ class Pacer:
         self.max_requests, self.max_tokens = LIMITS.get(model, SAFE_LIMITS)
         self.sleep = sleep
         self.clock = clock
+        self.waited = 0.0  # total seconds spent waiting; the evaluation leaves this out
         self.lock = Lock()  # the web app can ask several questions at once
         self.sent: list[tuple[float, int]] = []  # (time, tokens) for the last minute
 
@@ -36,7 +37,9 @@ class Pacer:
         with self.lock:
             while self.is_full(tokens):
                 oldest = self.sent[0][0]
-                self.sleep(max(oldest + WINDOW_SECONDS - self.clock(), 0.01))
+                wait = max(oldest + WINDOW_SECONDS - self.clock(), 0.01)
+                self.sleep(wait)
+                self.waited += wait
             self.sent.append((self.clock(), tokens))
 
     def is_full(self, tokens: int) -> bool:

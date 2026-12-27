@@ -37,6 +37,15 @@ def test_waits_when_the_minute_has_too_many_tokens() -> None:
     assert time.now >= 60
 
 
+def test_waiting_time_is_counted() -> None:
+    time = FakeTime()
+    pacer = Pacer(GEMMA, sleep=time.sleep, clock=lambda: time.now)
+    pacer(request(16_000))
+    assert pacer.waited == 0
+    pacer(request(1))
+    assert pacer.waited == time.now >= 60
+
+
 def test_one_huge_request_does_not_wait_forever() -> None:
     time = FakeTime()
     Pacer(GEMMA, sleep=time.sleep, clock=lambda: time.now)(request(50_000))

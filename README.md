@@ -111,6 +111,7 @@ src/reconpilot/web/       FastAPI app: case study at /, accountant's workspace a
 chaosbank/                fake bank API that fails on purpose
 Databricks/               bronze, silver, gold and score notebooks
 seed/                     data generator with planted mistakes, and the answer key
+evals/                    evaluation questions and the script that scores them
 scripts/                  seeding, export and measurement scripts
 results/                  measured results; every number above comes from here
 tests/                    pytest suite

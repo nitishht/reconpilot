@@ -33,6 +33,11 @@ def is_configured() -> bool:
     return bool(os.environ.get("LLM_API_KEY"))
 
 
+@cache
+def pacer() -> Pacer:
+    return Pacer(model_name())
+
+
 @cache  # one client, so all calls share one connection and one pacer
 def client() -> ApiClient:
     if not is_configured():
@@ -40,7 +45,7 @@ def client() -> ApiClient:
     http = httpx.Client(
         base_url=base_url(),
         timeout=LLM_TIMEOUT_SECONDS,
-        event_hooks={"request": [Pacer(model_name())]},
+        event_hooks={"request": [pacer()]},
     )
     return ApiClient("llm", auth=ApiKeyAuth(os.environ["LLM_API_KEY"]), http=http)
 
