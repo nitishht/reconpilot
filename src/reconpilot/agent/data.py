@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from reconpilot.matching import FEE_PERCENT, find_mismatches
+from reconpilot.money import rupees
 
 Row = dict[str, Any]
 SEED_DIR = Path(__file__).resolve().parents[3] / "seed" / "data"
@@ -30,10 +31,14 @@ def explain(kind: str, payment: Row, invoice: Row | None, settlement: Row | None
     """Say what differs. Code does the sums here, so the model never has to."""
     paid = payment["amount"]
     if kind == "amount_mismatch" and invoice:
-        return f"invoice total is {invoice['total']} paise, payment is {paid} paise"
+        total = invoice["total"]
+        gap = rupees(abs(total - paid))
+        return f"invoice total is {rupees(total)}, payment is {rupees(paid)}, difference {gap}"
     if kind == "fee_mismatch" and settlement:
         agreed = paid * FEE_PERCENT // 100
-        return f"bank took a fee of {settlement['fee']} paise, the agreed fee is {agreed} paise"
+        fee = settlement["fee"]
+        gap = rupees(abs(fee - agreed))
+        return f"bank took a fee of {rupees(fee)}, agreed fee is {rupees(agreed)}, difference {gap}"
     return {
         "duplicate_payment": "same invoice and amount as an earlier payment",
         "missing_settlement": "payment was captured but has no bank settlement",

@@ -8,6 +8,7 @@ from reconpilot.agent import guardrails, tools
 from reconpilot.agent.data import load
 from reconpilot.agent.guardrails import run_tool, wrap_record_text
 from reconpilot.matching import VALUE_RULES
+from reconpilot.money import rupees
 from reconpilot.web.app import FINDINGS_FILE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -143,3 +144,45 @@ def test_nothing_in_src_reads_the_answer_key() -> None:
     files = list(SRC.rglob("*.py"))
     assert files
     assert [f.name for f in files if "answer_key" in f.read_text(encoding="utf-8")] == []
+
+
+def missing_rupees(value: object) -> list[str]:
+    """Find amounts the model would have to turn into rupees itself."""
+    not_money = {"count", "quantity", "created_at"}
+    if isinstance(value, list):
+        return [problem for item in value for problem in missing_rupees(item)]
+    if isinstance(value, str):
+        return [value] if "paise" in value else []
+    if not isinstance(value, dict):
+        return []
+    problems = [problem for item in value.values() for problem in missing_rupees(item)]
+    for key, item in value.items():
+        if isinstance(item, int) and key not in not_money and f"{key}_in_rupees" not in value:
+            problems.append(key)
+    return problems
+
+
+def test_tool_results_already_have_every_rupee_amount() -> None:
+    results = [run_tool("search_mismatches", '{"limit": 100}')]
+    for mismatch in load().mismatches:
+        results.append(run_tool("get_record", json.dumps({"id": mismatch["payment_id"]})))
+    for day in {s["settled_on"] for s in load().settlements}:
+        results.append(run_tool("get_settlement_summary", json.dumps({"date": day})))
+    assert not any("error" in result for result in results)
+    assert missing_rupees(results) == []
+
+
+@pytest.mark.parametrize("kind", ["fee_mismatch", "amount_mismatch"])
+def test_detail_has_both_amounts_and_the_difference(kind: str) -> None:
+    for mismatch in [m for m in load().mismatches if m["mismatch_type"] == kind]:
+        record = tools.get_record(mismatch["payment_id"])
+        paid = next(p["amount"] for p in record["payments"] if p["id"] == mismatch["payment_id"])
+        if kind == "fee_mismatch":
+            settlement = next(
+                s for s in record["settlements"] if s["id"] == mismatch["settlement_id"]
+            )
+            one, other = settlement["fee"], paid * 2 // 100
+        else:
+            one, other = record["invoice"]["total"], paid
+        for amount in (one, other, abs(one - other)):
+            assert rupees(amount) in mismatch["detail"]
