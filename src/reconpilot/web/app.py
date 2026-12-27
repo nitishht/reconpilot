@@ -6,7 +6,6 @@ Run locally:  uvicorn reconpilot.web.app:app --reload --env-file .env
 """
 
 import json
-import os
 from dataclasses import asdict
 from datetime import date
 from html import escape
@@ -14,14 +13,16 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from reconpilot.agent.llm import is_configured
 from reconpilot.agent.loop import run_agent
 from reconpilot.agent.tools import DRAFTS
 from reconpilot.clients.base import ApiError
 from reconpilot.money import rupees
+from reconpilot.web.security import ASKS_PER_HOUR, HourlyLimit, check_admin, visitor_ip
 
 Row = dict[str, Any]
 
@@ -33,7 +34,7 @@ FINDINGS_FILE = "recon_findings_2026-12-26.json"
 
 
 class Question(BaseModel):
-    question: str = Field(min_length=1, max_length=500)
+    question: str = Field(min_length=1, max_length=300)
 
 
 def load_results(results_dir: Path) -> dict[str, Row]:
@@ -199,6 +200,7 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     results = load_results(results_dir)  # a missing file stops the app at start, not later
     page = render_page(results)
     app = FastAPI(title="ReconPilot results")
+    ask_limit = HourlyLimit(ASKS_PER_HOUR)
 
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
@@ -213,8 +215,9 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
         return results
 
     @app.post("/ask")
-    def ask(body: Question) -> Row:
-        if not os.environ.get("OPENROUTER_API_KEY") or not os.environ.get("OPENROUTER_MODEL"):
+    def ask(body: Question, request: Request) -> Row:
+        ask_limit.check(visitor_ip(request))
+        if not is_configured():
             raise HTTPException(503, "The agent is not set up on this server.")
         try:
             return asdict(run_agent(body.question))
@@ -227,7 +230,8 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
 
     # Only a person calls this. The agent has no tool for it.
     @app.post("/drafts/{draft_id}/approve")
-    def approve_draft(draft_id: str) -> Row:
+    def approve_draft(draft_id: str, x_admin_token: str | None = Header(None)) -> Row:
+        check_admin(x_admin_token)
         if draft_id not in DRAFTS:
             raise HTTPException(404, "No such draft.")
         DRAFTS[draft_id]["status"] = "approved"

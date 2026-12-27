@@ -1,6 +1,7 @@
 from copy import deepcopy
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from reconpilot.agent import tools
@@ -8,15 +9,23 @@ from reconpilot.agent.data import load
 from reconpilot.agent.loop import AgentResult
 from reconpilot.clients.base import ApiError
 from reconpilot.web import app as web
+from reconpilot.web.security import HourlyLimit
 
 client = TestClient(web.app)
+ADMIN = {"X-Admin-Token": "let-me-in"}
 
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch: pytest.MonkeyPatch) -> None:
     tools.DRAFTS.clear()
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
-    monkeypatch.setenv("OPENROUTER_MODEL", "test/model")
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setenv("ADMIN_TOKEN", "let-me-in")
+
+
+@pytest.fixture(autouse=True)
+def fresh_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new app for every test, so one test's questions don't use up another's limit."""
+    monkeypatch.setattr(f"{__name__}.client", TestClient(web.create_app()))
 
 
 def test_ask_returns_the_agent_result(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -40,8 +49,8 @@ def test_ask_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
     assert response.status_code == 502
     assert "secret detail" not in response.text
     assert client.post("/ask", json={"question": ""}).status_code == 422
-    assert client.post("/ask", json={"question": "x" * 501}).status_code == 422
-    monkeypatch.delenv("OPENROUTER_API_KEY")
+    assert client.post("/ask", json={"question": "x" * 301}).status_code == 422
+    monkeypatch.delenv("LLM_API_KEY")
     assert client.post("/ask", json={"question": "Hi"}).status_code == 503
 
 
@@ -50,8 +59,46 @@ def test_approve_changes_only_the_status() -> None:
     records = deepcopy(load())
     assert client.get("/drafts").json() == [draft]
 
-    response = client.post(f"/drafts/{draft['id']}/approve")
+    response = client.post(f"/drafts/{draft['id']}/approve", headers=ADMIN)
     assert response.json() == {**draft, "status": "approved"}
     assert client.get("/drafts").json() == [{**draft, "status": "approved"}]
     assert load() == records
-    assert client.post("/drafts/draft_unknown/approve").status_code == 404
+    assert client.post("/drafts/draft_unknown/approve", headers=ADMIN).status_code == 404
+
+
+@pytest.mark.parametrize("token", [None, "", "wrong", "wröng".encode()])
+def test_approve_needs_the_admin_token(token: str | bytes | None) -> None:
+    draft = tools.draft_fix(load().mismatches[0]["mismatch_id"], "fix it", "because")
+    headers = {} if token is None else {"X-Admin-Token": token}
+    assert client.post(f"/drafts/{draft['id']}/approve", headers=headers).status_code == 401
+    assert tools.DRAFTS[draft["id"]]["status"] == "pending"
+
+
+def test_nobody_can_approve_when_the_server_has_no_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ADMIN_TOKEN")
+    for headers in ({}, {"X-Admin-Token": ""}, ADMIN):
+        assert client.post("/drafts/any/approve", headers=headers).status_code == 401
+
+
+def test_each_visitor_gets_five_questions_an_hour(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(web, "run_agent", lambda q: AgentResult(q, [], 0, "answered"))
+
+    def ask(ip: str, forwarded: str = "") -> int:
+        headers = {"CF-Connecting-IP": ip, "X-Forwarded-For": forwarded}
+        return client.post("/ask", json={"question": "Hi"}, headers=headers).status_code
+
+    assert [ask("1.1.1.1") for _ in range(6)] == [200] * 5 + [429]
+    assert ask("1.1.1.1", forwarded="9.9.9.9") == 429  # a fake header does not help
+    assert ask("2.2.2.2") == 200
+
+
+def test_the_limit_ends_after_an_hour() -> None:
+    now = [0.0]
+    limit = HourlyLimit(1, clock=lambda: now[0])
+    limit.check("1.1.1.1")
+    now[0] = 3599.0
+    with pytest.raises(HTTPException) as error:
+        limit.check("1.1.1.1")
+    assert error.value.headers == {"Retry-After": "2"}
+    now[0] = 3600.0
+    limit.check("1.1.1.1")
