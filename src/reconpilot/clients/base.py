@@ -125,7 +125,9 @@ class ApiClient:
             if not can_retry or attempt == self.max_tries:
                 self._log(status, attempt, "gave_up")
                 raise ApiError(
-                    self.source, f"{method} {path} failed: {status} after {attempt} tries"
+                    self.source,
+                    f"{method} {path} failed: {status} after {attempt} tries",
+                    response.status_code if response is not None else None,
                 )
 
             wait = self.wait_seconds(attempt, response)

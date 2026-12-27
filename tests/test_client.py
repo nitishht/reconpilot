@@ -245,3 +245,10 @@ def test_429_logs_retry_after_and_body(caplog: pytest.LogCaptureFixture) -> None
         client.get("/x")
     warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert warnings == ['source=test status=429 attempt=1 retry_after=7 body={"code":44}']
+
+
+def test_giving_up_keeps_the_last_status() -> None:
+    client, _ = make_client(Script([httpx.Response(429)] * 5))
+    with pytest.raises(ApiError) as error:
+        client.get("/x")
+    assert error.value.status == 429
