@@ -40,6 +40,8 @@ def test_ask_returns_the_agent_result(monkeypatch: pytest.MonkeyPatch) -> None:
         "steps": [],
         "tool_calls": 0,
         "stopped_reason": "answered",
+        "verified_ids": [],
+        "unverified_ids": [],
     }
 
 
@@ -162,6 +164,7 @@ def test_workspace_has_the_agent_panel_and_a_hidden_token_field() -> None:
     page = client.get("/app").text
     assert 'id="ask-input" maxlength="300"' in page
     assert "only an admin can approve them" in page
+    assert 'id="ask-warn" hidden' in page
     assert '<input id="admin-token" type="password" autocomplete="off">' in page
 
 

@@ -28,13 +28,17 @@ function showResult(result) {
     return li;
   });
   byId("ask-steps").replaceChildren(...(steps.length ? steps : [make("li", "No tools used.")]));
-  const ids = [...new Set(result.answer.match(/INV-\d+|(?:pay|setl|rfnd)_[A-Za-z0-9]+/g))];
+  // The server checked these IDs against the real records.
+  const ids = result.verified_ids;
   byId("ask-ids").replaceChildren(...ids.map(id => {
     const li = make("li");
     li.append(make("code", id));
     return li;
   }));
   byId("ask-ids-box").hidden = ids.length === 0;
+  const unknown = result.unverified_ids;
+  byId("ask-warn").hidden = unknown.length === 0;
+  byId("ask-warn").textContent = `Not found in the records: ${unknown.join(", ")}. Check this answer before you use it.`;
   byId("ask-result").hidden = false;
 }
 

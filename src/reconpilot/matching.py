@@ -19,6 +19,15 @@ VALUE_RULES = {
     "paid_no_invoice": "the payment amount",
     "refund_not_in_books": "the refund amount",
 }
+# How we say each type to a person.
+TYPE_NAMES = {
+    "amount_mismatch": "amount mismatch",
+    "duplicate_payment": "duplicate payment",
+    "fee_mismatch": "fee mismatch",
+    "missing_settlement": "missing settlement",
+    "paid_no_invoice": "paid, no invoice",
+    "refund_not_in_books": "refund not in books",
+}
 # money: someone still has to pay or be repaid.
 # records: the money moved correctly, but the books are missing an entry.
 GAPS = {

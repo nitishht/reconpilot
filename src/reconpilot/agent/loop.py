@@ -1,11 +1,11 @@
 """The agent loop: ask the model, run the tools it asks for, repeat until it answers."""
 
 import json
-import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from reconpilot.agent.answers import check_ids, clean_answer, remove_thoughts
 from reconpilot.agent.guardrails import run_tool
 from reconpilot.agent.llm import call_model
 from reconpilot.agent.prompts import SYSTEM_PROMPT
@@ -20,11 +20,8 @@ class AgentResult:
     steps: list[Row] = field(default_factory=list)  # one entry per tool call
     tool_calls: int = 0
     stopped_reason: str = ""  # "answered", "empty_answer" or "step_limit"
-
-
-def remove_thoughts(text: str) -> str:
-    """Gemma writes its private thinking before the answer, as <thought>...</thought>."""
-    return re.sub(r"<thought>.*?(</thought>|$)", "", text, flags=re.DOTALL).strip()
+    verified_ids: list[str] = field(default_factory=list)  # IDs in the answer that are real
+    unverified_ids: list[str] = field(default_factory=list)  # IDs that are in no record
 
 
 def run_agent(question: str) -> AgentResult:
@@ -38,7 +35,8 @@ def run_agent(question: str) -> AgentResult:
         calls = message.get("tool_calls")
         if not calls:  # no tool wanted, so this is the answer
             answer = remove_thoughts(message.get("content") or "")
-            result.answer = answer or "I don't know."
+            result.verified_ids, result.unverified_ids = check_ids(answer)
+            result.answer = clean_answer(answer) or "I don't know."
             result.stopped_reason = "answered" if answer else "empty_answer"
             return result
 
