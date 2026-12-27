@@ -4,7 +4,9 @@
 
 **Finds the payments that don't match between a shop's invoices, its payment gateway and its bank, and shows how much money each one involves.**
 
-**[See the live results](https://reconpilot-v8yn.onrender.com)** (free hosting, so the first load can take up to a minute)
+An AI agent answers questions about each mismatch, with the record IDs, and drafts fixes that a person approves.
+
+**[See the live results](https://reconpilot-v8yn.onrender.com)** or **[ask the agent in the workspace](https://reconpilot-v8yn.onrender.com/app)** (free hosting, so the first load can take up to a minute)
 
 [![ReconPilot results page: 471 payments agree with the books and the bank, 37 don't](docs/results-page.png)](https://reconpilot-v8yn.onrender.com)
 
@@ -21,6 +23,7 @@
 | Planted mismatches found | **37 of 37**, with **0 false positives** | 26 Dec 2026 | [recon_score](results/recon_score_2026-12-26.json) |
 | Bank rows kept while the API was failing | **100%**, all rows in 10 of 10 runs | 23 Dec 2026 | [survival](results/survival_2026-12-23_67a8e0b.json) |
 | Same test, simple client without retries | 43%, all rows in 2 of 10 runs | 23 Dec 2026 | [survival](results/survival_2026-12-23_67a8e0b.json) |
+| Agent answers correct on a frozen 30-question eval | **26 of 30** (before fixes) | 27 Dec 2026 | [eval](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json) |
 
 The data is synthetic. See [Honest limits](#honest-limits) for what these numbers do and don't prove.
 
@@ -36,10 +39,22 @@ flowchart LR
         D1[Bronze<br/>raw] --> D2[Silver<br/>clean, dedupe] --> D3[Gold<br/>matching rules]
     end
     D3 --> S[Score<br/>against answer key]
-    S --> F[FastAPI page<br/>on Render]
+    S --> F["Case study page /<br/>FastAPI on Render"]
+    G[Seed records<br/>same shop data] --> T[Agent tools<br/>5 tools]
+    D3 -. same rules, in Python .-> T
+    T --> A["Workspace /app<br/>agent, draft fixes, approval"]
 ```
 
-ChaosBank is a fake bank API I built for this project. It fails on purpose: expired tokens, rate limits, server errors, timeouts and repeated rows. Files move into Databricks, and scores move out, by hand for now.
+ChaosBank is a fake bank API I built for this project. It fails on purpose: expired tokens, rate limits, server errors, timeouts and repeated rows. Files move into Databricks, and scores move out, by hand for now. The agent does not read Databricks: its tools load the seed records and apply the same gold rules in Python.
+
+## Tech stack
+
+| Part | Tools |
+|---|---|
+| Collect | Python, httpx, OAuth2, Zoho Books API, Razorpay API |
+| Match | Databricks, PySpark, Delta Lake |
+| Ship | FastAPI, pytest, Ruff, GitHub Actions, Docker, Render |
+| Agent | Gemini 3.5 Flash-Lite via Google's OpenAI-compatible API, httpx |
 
 ## Engineering decisions
 
@@ -52,6 +67,23 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 - **Payments are deduped by `payment_id`, not by invoice.** Deduping by invoice would delete the duplicate charges we want to find.
 - **Fees are rounded down**, the same way the seed data does it. Any other rounding would flag correct fees as wrong.
 - **Recorded refunds come from the seed file** (`book_refunds`), because refunds are not uploaded to Zoho.
+
+## AI agent
+
+- **Hand-written tool loop, no framework.** It has 5 tools and stops after 6 steps.
+- **The model never does arithmetic.** Every amount comes from a tool.
+- **Text inside records is data, not instructions.** Notes that try to give the agent orders are planted in the data, and 3 of them are in the eval.
+- **A person approves.** The agent can only save a draft fix. Approving needs an admin token, on an endpoint the agent has no tool for. No record is changed.
+- **`/ask` is limited:** 5 questions per visitor per hour, 100 per day overall, and 300 characters per question, all checked on the server.
+
+## How the agent is evaluated
+
+- **30 frozen questions in 5 groups:** lookup, investigation, multi-step, cannot answer, and prompt injection. Another 10 dev questions are kept separate, and only those may guide fixes.
+- **Frozen means frozen.** [`evals/FROZEN.txt`](evals/FROZEN.txt) holds the SHA-256 of the questions, and `evals/score.py` refuses to run if they change.
+- **Before fixes: [26 of 30](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json).** Of the 4 failures, 3 found the right cause but left out the amount, and 1 (M02) didn't say what the fee should have been.
+- **One pass depends on a late scorer change.** I07 passes because of answer phrasings added to the scorer just before the run. Without them the score is 25 of 30.
+- **Known blind spot:** the scorer checks words, not whether the agent's claims about its own work are true. In C02 it said it had looked, but it had called no tools.
+- **Planned:** the run after fixes, and a comparison with an open model (Gemma). Neither has a score yet. The live agent already has the changed prompt, so the score above is for the version before it.
 
 ## Model choice
 
@@ -77,7 +109,7 @@ Each Gemma model got one question 3 times. Flash-Lite got that question and a se
 - **All data is synthetic**, for a fictional shop called Torque & Thread.
 - **I planted the mistakes and wrote rules for those same types.** 37 of 37 shows the pipeline works from end to end. It does not predict accuracy on a real shop's data.
 - **No Razorpay payments are scored.** The scored payments come from ChaosBank.
-- **The AI agent is new and not evaluated yet.** It has no accuracy score, so none is claimed here. It can save draft fixes, but it cannot approve them or change a record.
+- **The eval is small (30 questions) and built on the same synthetic data.**
 
 ## Run it locally
 
@@ -113,12 +145,13 @@ Databricks/               bronze, silver, gold and score notebooks
 seed/                     data generator with planted mistakes, and the answer key
 evals/                    evaluation questions and the script that scores them
 scripts/                  seeding, export and measurement scripts
-results/                  measured results; every number above comes from here
+results/                  measured results behind the scores above
 tests/                    pytest suite
 ```
 
 ## Roadmap
 
-- 30-question evaluation of the agent, frozen before the first scored run
+- Score the agent again after the fixes, on the same 30 frozen questions
+- Run the same questions on an open model (Gemma)
 - HubSpot as a source for customers and refund requests
 - Test on data from a fresh seed, to check the rules are not tied to this one dataset
