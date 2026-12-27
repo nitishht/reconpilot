@@ -128,7 +128,7 @@ def test_each_limit_has_its_own_message(monkeypatch: pytest.MonkeyPatch) -> None
 def test_case_study_links_to_the_workspace_and_has_no_chat() -> None:
     page = client.get("/").text
     assert page.index('id="ways-h"') < page.index('id="one-h"') < page.index('id="built-h"')
-    assert 'class="button" href="/app"' in page
+    assert '<a class="go" href="/app">Go through them</a>' in page
     assert "ask-form" not in page
 
 

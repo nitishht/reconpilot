@@ -210,10 +210,19 @@ def test_example_question_and_answer_are_the_ones_from_the_eval() -> None:
 
 def test_home_keeps_the_details_closed_and_complete() -> None:
     page = client.get("/").text
-    assert page.count("<details>") == 4 and "<details open" not in page
+    assert page.count("<details>") == 3 and "<details open" not in page
     assert all(rule in page for rule in VALUE_RULES.values())
     assert "expired token (401) 5%" in page
     assert "Measured 26 Dec 2026" in page and "Measured 23 Dec 2026" in page
+
+
+def test_footer_says_where_everything_comes_from() -> None:
+    footer = visible(client.get("/").text.split("<footer")[1])
+    for heading in ("The shop", "The records", "The numbers", "Built by Nitish T"):
+        assert heading in footer
+    assert "all data is synthetic" in footer
+    assert "No Razorpay payments are counted." in footer
+    assert "Counts come from the Databricks run." in footer
 
 
 def test_fonts_are_ours_and_come_with_their_licences() -> None:

@@ -19,8 +19,7 @@
     <h1><span class="wide-type matched">$matched</span><span class="tight matched-say">payments match the books and the bank.</span></h1>
     <div class="hero-foot">
       <p>The strip on the right is the rest, drawn to scale. ReconPilot finds every one, and its AI agent tells you what went wrong.</p>
-      <a class="button" href="/app">Go through the $flagged</a>
-      <span class="wide-type dont">$flagged don't.</span>
+      <div class="rest"><span class="wide-type dont">$flagged don't.</span><a class="go" href="/app">Go through them</a></div>
     </div>
   </div>
 </header>
@@ -108,12 +107,14 @@ $run_rows
   <div class="stage"><h3 class="tight">Match</h3><p>Raw, clean and matched layers, traceable to the source row</p><p>Databricks, PySpark, Delta Lake</p></div>
   <div class="stage"><h3 class="tight">Explain</h3><p>A hand-written tool-calling loop: $tool_count tools, $max_steps steps at most, human approval</p><p>Gemini 3.5 Flash-Lite, OpenAI-compatible API</p></div>
   <div class="stage"><h3 class="tight">Ship</h3><p>Tested on every push, served from a container</p><p>FastAPI, pytest, Ruff, GitHub Actions, Docker, Render</p></div>
-  <details><summary>Where the numbers come from</summary>
-    <p>Counts come from the Databricks run. Values come from the same rules, run locally on the same export. There is a Razorpay client for test mode, but no Razorpay payments are counted here.</p>
-  </details>
 </section>
 </main>
 
-<footer class="in foot"><p>Torque &amp; Thread is a fictional shop and all data is synthetic. Invoices come from Zoho Books and a shop file. Payments and settlements come from ChaosBank, a test API written for this project.</p><span>Built by Nitish T, <a href="https://github.com/nitishht">GitHub</a></span></footer>
+<footer class="dark"><div class="in foot">
+  <div><h2>The shop</h2><p>Torque &amp; Thread is fictional and all data is synthetic.</p></div>
+  <div><h2>The records</h2><p>Invoices come from Zoho Books and a shop file. Payments and settlements come from ChaosBank, a test API written for this project. No Razorpay payments are counted.</p></div>
+  <div><h2>The numbers</h2><p>Counts come from the Databricks run. Values come from the same rules, run locally on the same export.</p></div>
+  <p class="by">Built by Nitish T, <a href="https://github.com/nitishht">GitHub</a></p>
+</div></footer>
 </body>
 </html>

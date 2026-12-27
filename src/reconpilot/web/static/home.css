@@ -16,10 +16,12 @@ h3{font-size:20px}
 .matched{display:block;font-size:clamp(300px,34.7cqw,520px);letter-spacing:-.075em;line-height:.8;margin:80px 0 0 -.028em}
 .matched-say{display:block;font-size:44px;font-weight:600;margin-top:34px}
 .hero-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:28px}
-.hero-foot p{max-width:470px;font-size:18px}
-.button{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:0 28px;background:var(--ink);color:#fff;font-weight:700;font-size:18px;text-decoration:none;white-space:nowrap}
-.button:hover{text-decoration:underline}
-.dont{font-size:92px;white-space:nowrap}
+.hero-foot p{max-width:430px;font-size:18px}
+.rest{display:flex;flex-direction:column;align-items:flex-end}
+.dont{font-size:clamp(52px,7.78cqw,112px);white-space:nowrap}
+/* The padding makes the click area 44px high. The margins take it back, so the text sits 24px below. */
+.go{padding:9px 0;margin:15px 0 -9px;font-size:26px;line-height:1;font-weight:700;letter-spacing:-.02em;text-decoration-thickness:3px;text-underline-offset:7px}
+.go:hover{text-decoration-thickness:5px}
 
 .white{background:#fff}
 .white .in{padding-top:104px;padding-bottom:88px}
@@ -93,17 +95,16 @@ a.result{text-decoration-thickness:4px;text-underline-offset:.12em}
 .runs b{width:100%;background:#FF6A3D}
 .runs.ours b{background:#fff}
 
-.built{padding-top:104px}
+.built{padding-top:104px;padding-bottom:88px}
 .built h2{margin-bottom:48px}
 .built h3{font-size:28px}
 .stage{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);gap:4px 32px;padding:22px 0;border-top:2px solid var(--ink)}
-.built details{margin:0;border-color:var(--ink)}
-.foot{padding-top:28px;padding-bottom:64px;display:flex;flex-wrap:wrap;gap:16px 48px;justify-content:space-between;font-size:15px}
-.foot p{max-width:640px}
+.stage:last-child{border-bottom:2px solid var(--ink)}
+.foot{padding-top:56px;padding-bottom:56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:32px 48px;font-size:15px;color:#D9CDC7}
+.foot h2{font-size:17px;color:#fff;margin-bottom:8px}
 .foot a{display:inline-block;padding:11px 0;margin:-11px 0}
 
 @container page (max-width:1240px){
-  .dont{font-size:72px}
   /* Narrow columns use Archivo's narrower letters, so no word is cut. */
   .stacks span{font-stretch:80%;font-size:14px;min-height:60px}
   .map span{font-stretch:80%;font-size:14px;padding:6px 5px}
@@ -118,8 +119,7 @@ a.result{text-decoration-thickness:4px;text-underline-offset:.12em}
   .matched{font-size:43cqw;margin-top:60px}
   .matched-say{font-size:27px}
   .hero-foot{flex-direction:column;align-items:flex-start}
-  .button{width:100%}
-  .dont{font-size:52px}
+  .rest{align-items:flex-start}
   h2{font-size:44px}
   .white .in,.ask,.example .in{padding-top:64px;padding-bottom:64px}
   .two,.ask{grid-template-columns:minmax(0,1fr);gap:44px}
@@ -140,12 +140,11 @@ a.result{text-decoration-thickness:4px;text-underline-offset:.12em}
   .result{font-size:58px}
   .measured{padding-bottom:64px}
   .built{padding-top:64px}
-  .stage{grid-template-columns:minmax(0,1fr)}
+  .stage,.foot{grid-template-columns:minmax(0,1fr)}
 }
 @container page (min-width:600px) and (max-width:960px){
   .matched-say{font-size:36px}
   .hero{height:860px}
-  .button{width:auto}
   .stacks span,.map span{font-stretch:100%;font-size:14px}
   .map .roomy{display:block}
 }
