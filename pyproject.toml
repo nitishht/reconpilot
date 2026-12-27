@@ -22,4 +22,4 @@ line-length = 100
 "Databricks/*" = ["F821", "I001"]  # spark and dbutils exist only there; import order is free
 
 [tool.setuptools.package-data]
-"reconpilot.web" = ["*.html", "static/*"]
+"reconpilot.web" = ["*.html", "static/*", "static/fonts/*"]
