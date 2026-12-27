@@ -94,8 +94,16 @@ def test_step_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(model.replies) == 10 - loop.MAX_STEPS
 
 
-def test_empty_answer_is_not_shown_as_an_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    use(monkeypatch, says(None))
+def test_private_thinking_is_removed_from_the_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, says("<thought>Let me\nthink.</thought>8 payments."))
+    assert loop.run_agent("Hi").answer == "8 payments."
+
+
+@pytest.mark.parametrize("content", [None, "", "<thought>only thinking</thought>", "<thought>cut"])
+def test_empty_answer_is_not_shown_as_an_answer(
+    monkeypatch: pytest.MonkeyPatch, content: str | None
+) -> None:
+    use(monkeypatch, says(content))
     result = loop.run_agent("Hi")
     assert (result.answer, result.stopped_reason) == ("I don't know.", "empty_answer")
 

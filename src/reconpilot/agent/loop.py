@@ -1,6 +1,7 @@
 """The agent loop: ask the model, run the tools it asks for, repeat until it answers."""
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +22,11 @@ class AgentResult:
     stopped_reason: str = ""  # "answered", "empty_answer" or "step_limit"
 
 
+def remove_thoughts(text: str) -> str:
+    """Gemma writes its private thinking before the answer, as <thought>...</thought>."""
+    return re.sub(r"<thought>.*?(</thought>|$)", "", text, flags=re.DOTALL).strip()
+
+
 def run_agent(question: str) -> AgentResult:
     result = AgentResult()
     messages: list[Row] = [
@@ -31,8 +37,9 @@ def run_agent(question: str) -> AgentResult:
         message = call_model(messages)
         calls = message.get("tool_calls")
         if not calls:  # no tool wanted, so this is the answer
-            result.answer = message.get("content") or "I don't know."
-            result.stopped_reason = "answered" if message.get("content") else "empty_answer"
+            answer = remove_thoughts(message.get("content") or "")
+            result.answer = answer or "I don't know."
+            result.stopped_reason = "answered" if answer else "empty_answer"
             return result
 
         messages.append(message)  # unchanged: the model needs to see its own request
