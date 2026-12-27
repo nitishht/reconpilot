@@ -188,13 +188,14 @@ def test_home_shows_the_score_before_the_fixes_and_the_limits() -> None:
     page = client.get("/").text
     assert f'results/{BEFORE_FILE}">26 before fixes</a>' in page
     text = visible(page)
-    assert "one run of 30 questions we wrote ourselves, on synthetic data" in text
-    assert "not fully blind: we had read the 4 earlier failures" in text
+    assert "one run of 30 questions I wrote myself, on synthetic data" in text
+    assert "not fully blind: I had read the 4 earlier failures" in text
 
 
 def test_block_note_fits_the_score() -> None:
-    assert "None failed, so none is outlined." in client.get("/").text
-    assert home.block_note({"passed": 26, "questions": 30}) == "Outlined blocks failed."
+    page = client.get("/").text
+    assert "One block is one question.</p>" in page and "utlined" not in page
+    assert home.block_note({"passed": 26, "questions": 30}) == " Outlined blocks failed."
     before = home.eval_rows(read(BEFORE_FILE))
     assert before.count('class="failed"') == 4
 

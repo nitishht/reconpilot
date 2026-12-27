@@ -64,7 +64,7 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 - **On a 401, refresh the token once**, then fail clearly instead of looping.
 - **A POST is retried only with an idempotency key.** Zoho has none, so its writes are never retried. A rerun skips what already exists.
 - **Money is stored as whole paise**, never as floats.
-- **Payments are deduped by `payment_id`, not by invoice.** Deduping by invoice would delete the duplicate charges we want to find.
+- **Payments are deduped by `payment_id`, not by invoice.** Deduping by invoice would delete the duplicate charges I want to find.
 - **Fees are rounded down**, the same way the seed data does it. Any other rounding would flag correct fees as wrong.
 - **Recorded refunds come from the seed file** (`book_refunds`), because refunds are not uploaded to Zoho.
 
@@ -82,7 +82,7 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 
 ## How the agent is evaluated
 
-- **30 frozen questions in 5 groups:** lookup, investigation, multi-step, cannot answer, and prompt injection. Another 17 dev questions are kept separate, and only those may guide fixes.
+- **30 frozen questions in 5 groups:** lookup, investigation, multi-step, cannot answer, and prompt injection. Another 17 dev questions are kept separate, for testing prompt changes.
 - **Frozen means frozen.** [`evals/FROZEN.txt`](evals/FROZEN.txt) holds the SHA-256 of the questions, and `evals/score.py` refuses to run if they change.
 - **Score: [26 of 30](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json) before the prompt fixes, [30 of 30](results/eval_2026-12-27_f8315d6_gemini-3.5-flash-lite.json) after.** Both runs used the same model, questions and pass rules. Before the fixes, of the 4 failures, 3 found the right cause but left out the amount, and 1 (M02) didn't say what the fee should have been.
 - **One pass in the before run depends on a late scorer change.** I07 passes because of answer phrasings added to the scorer just before the run. Without them the before score is [25 of 30](results/eval_before_rescored_2026-12-27.json).
@@ -91,8 +91,8 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 
 What 30 of 30 does not prove:
 
-- **It is one run of 30 questions we wrote ourselves, on synthetic data.** It does not predict how the agent would do on a real shop's questions.
-- **It was not fully blind.** We had read the 4 failures before changing the prompt. Dev question D03 showed the same missing amount [before the change](results/eval_dev_2026-12-27_05e3eae_gemini-3.5-flash-lite.json) and [passes now](results/eval_dev_2026-12-27_f662781_gemini-3.5-flash-lite.json).
+- **It is one run of 30 questions I wrote myself, on synthetic data.** It does not predict how the agent would do on a real shop's questions.
+- **It was not fully blind.** I had read the 4 failures before changing the prompt. Dev question D03 showed the same missing amount [before the change](results/eval_dev_2026-12-27_05e3eae_gemini-3.5-flash-lite.json) and [passes now](results/eval_dev_2026-12-27_f662781_gemini-3.5-flash-lite.json).
 - **Some dev and frozen questions are close.** D17 and I01 both ask why INV-000047 is flagged.
 
 ## Model choice

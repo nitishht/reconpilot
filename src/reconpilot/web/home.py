@@ -130,9 +130,8 @@ def eval_rows(agent_eval: Row) -> str:
 
 
 def block_note(total: Row) -> str:
-    """Say what the blocks mean, also when no question failed."""
-    failed = total["questions"] - total["passed"]
-    return "Outlined blocks failed." if failed else "None failed, so none is outlined."
+    """Explain the outlined blocks, but only when there are some."""
+    return " Outlined blocks failed." if total["passed"] < total["questions"] else ""
 
 
 def run_rows(survival: Row) -> str:
