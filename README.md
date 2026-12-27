@@ -63,7 +63,7 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 - **All data is synthetic**, for a fictional shop called Torque & Thread.
 - **I planted the mistakes and wrote rules for those same types.** 37 of 37 shows the pipeline works from end to end. It does not predict accuracy on a real shop's data.
 - **No Razorpay payments are scored.** The scored payments come from ChaosBank.
-- **The AI agent is not built yet.** Today this is a data pipeline and a results page.
+- **The AI agent is new and not evaluated yet.** It has no accuracy score, so none is claimed here. It can save draft fixes, but it cannot approve them or change a record.
 
 ## Run it locally
 
@@ -81,11 +81,19 @@ uvicorn reconpilot.web.app:app --reload
 
 Then open http://127.0.0.1:8000.
 
+To ask the agent a question, copy `.env.example` to `.env`, fill in the two `OPENROUTER_` values, and run:
+
+```bash
+python -m scripts.ask "Which payments never reached the bank?"
+```
+
 ## Repo layout
 
 ```
 src/reconpilot/clients/   API client: retries, auth, pagination, one wrapper per API
-src/reconpilot/web/       FastAPI results page
+src/reconpilot/agent/     agent: hand-written tool loop, 5 tools, guardrails
+src/reconpilot/matching.py  the gold matching rules in plain Python
+src/reconpilot/web/       FastAPI results page and agent endpoints
 chaosbank/                fake bank API that fails on purpose
 Databricks/               bronze, silver, gold and score notebooks
 seed/                     data generator with planted mistakes, and the answer key
@@ -96,7 +104,7 @@ tests/                    pytest suite
 
 ## Roadmap
 
-- Agent that explains each mismatch with record IDs and drafts a fix for a person to approve
-- 30-question evaluation of that agent, frozen before the first scored run
+- 30-question evaluation of the agent, frozen before the first scored run
+- Chat page for the agent
 - HubSpot as a source for customers and refund requests
 - Test on data from a fresh seed, to check the rules are not tied to this one dataset
