@@ -27,6 +27,19 @@ class BasicAuth:
         return False
 
 
+class ApiKeyAuth:
+    """OpenRouter: one fixed key as a bearer token. Nothing to refresh."""
+
+    def __init__(self, api_key: str) -> None:
+        self._header = f"Bearer {api_key}"
+
+    def headers(self) -> dict[str, str]:
+        return {"Authorization": self._header}
+
+    def refresh(self) -> bool:
+        return False
+
+
 class TokenAuth:
     """Keeps one expiring token. Subclasses say how to fetch a new one."""
 

@@ -1,0 +1,167 @@
+import json
+from typing import Any
+
+import httpx
+import pytest
+
+from reconpilot.agent import guardrails, llm, loop
+from reconpilot.agent.tools import TOOLS
+from reconpilot.clients.base import ApiClient, ApiError
+
+Row = dict[str, Any]
+
+
+def tool_call(name: str, arguments: str, call_id: str = "call_1") -> Row:
+    return {
+        "id": call_id,
+        "type": "function",
+        "function": {"name": name, "arguments": arguments},
+    }
+
+
+def asks_for(*calls: Row) -> Row:
+    return {"role": "assistant", "content": None, "tool_calls": list(calls)}
+
+
+def says(text: str | None) -> Row:
+    return {"role": "assistant", "content": text}
+
+
+class FakeModel:
+    """Gives the prepared replies in order, and remembers the last conversation it saw."""
+
+    def __init__(self, *replies: Row) -> None:
+        self.replies = list(replies)
+        self.seen: list[Row] = []
+
+    def __call__(self, messages: list[Row]) -> Row:
+        self.seen = list(messages)
+        return self.replies.pop(0)
+
+    def tool_results(self) -> list[Row]:
+        return [json.loads(m["content"]) for m in self.seen if m["role"] == "tool"]
+
+
+def use(monkeypatch: pytest.MonkeyPatch, *replies: Row) -> FakeModel:
+    model = FakeModel(*replies)
+    monkeypatch.setattr(loop, "call_model", model)
+    return model
+
+
+def test_direct_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = use(monkeypatch, says("Hello"))
+    result = loop.run_agent("Hi")
+    assert (result.answer, result.steps, result.stopped_reason) == ("Hello", [], "answered")
+    assert [m["role"] for m in model.seen] == ["system", "user"]
+
+
+def test_one_tool_then_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    request = asks_for(tool_call("get_policy", '{"topic": "fee"}'))
+    model = use(monkeypatch, request, says("The fee is 2%."))
+    result = loop.run_agent("What is the fee?")
+    assert result.answer == "The fee is 2%."
+    assert result.tool_calls == 1
+    step = result.steps[0]
+    assert (step["step"], step["tool"], step["error"]) == (1, "get_policy", None)
+    assert step["ms"] >= 0
+    assert model.seen[2] is request  # sent back unchanged
+    assert model.tool_results()[0]["topic"] == "fee"
+
+
+def test_two_tools_in_one_reply(monkeypatch: pytest.MonkeyPatch) -> None:
+    fee = tool_call("get_policy", '{"topic": "fee"}', "call_a")
+    refund = tool_call("get_policy", '{"topic": "refund"}', "call_b")
+    model = use(monkeypatch, asks_for(fee, refund), says("Done"))
+    result = loop.run_agent("Both rules?")
+    assert [s["step"] for s in result.steps] == [1, 1]
+    replies = [m for m in model.seen if m["role"] == "tool"]
+    assert [m["tool_call_id"] for m in replies] == ["call_a", "call_b"]
+    assert [r["topic"] for r in model.tool_results()] == ["fee", "refund"]
+
+
+def test_follow_up_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    first = asks_for(tool_call("search_mismatches", '{"limit": 1}'))
+    second = asks_for(tool_call("get_policy", '{"topic": "fee"}'))
+    use(monkeypatch, first, second, says("Done"))
+    assert [s["step"] for s in loop.run_agent("Why?").steps] == [1, 2]
+
+
+def test_step_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    again = asks_for(tool_call("get_policy", '{"topic": "fee"}'))
+    model = use(monkeypatch, *[again] * 10)
+    result = loop.run_agent("Loop forever")
+    assert result.stopped_reason == "step_limit"
+    assert len(model.replies) == 10 - loop.MAX_STEPS
+
+
+def test_empty_answer_is_not_shown_as_an_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, says(None))
+    result = loop.run_agent("Hi")
+    assert (result.answer, result.stopped_reason) == ("I don't know.", "empty_answer")
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "error"),
+    [
+        ("approve_draft", "{}", "unknown tool"),
+        ("get_record", '{"id": ', "JSONDecodeError"),
+        ("get_policy", '{"topic": "fee"}', "boom"),
+    ],
+)
+def test_the_loop_carries_on_after_a_tool_problem(
+    monkeypatch: pytest.MonkeyPatch, name: str, arguments: str, error: str
+) -> None:
+    def broken(topic: str) -> Row:
+        raise RuntimeError("boom")
+
+    monkeypatch.setitem(guardrails.TOOL_FUNCS, "get_policy", broken)
+    model = use(monkeypatch, asks_for(tool_call(name, arguments)), says("Sorry"))
+    result = loop.run_agent("Try")
+    assert result.answer == "Sorry"
+    assert error in result.steps[0]["error"]
+    assert error in model.tool_results()[0]["error"]
+
+
+# --- llm.py, against a fake OpenRouter
+
+
+def fake_openrouter(monkeypatch: pytest.MonkeyPatch, *replies: httpx.Response) -> list[Row]:
+    sent: list[Row] = []
+    queue = list(replies)
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return queue.pop(0)
+
+    http = httpx.Client(base_url=llm.BASE_URL, transport=httpx.MockTransport(answer))
+    api = ApiClient("openrouter", http=http, max_tries=3, sleep=lambda seconds: None)
+    monkeypatch.setattr(llm, "client", lambda: api)
+    monkeypatch.setenv("OPENROUTER_MODEL", "test/model")
+    return sent
+
+
+def test_call_model_retries_a_429_and_sends_the_right_body(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    good = httpx.Response(200, json={"choices": [{"message": says("Hi")}]})
+    sent = fake_openrouter(monkeypatch, httpx.Response(429), good)
+    assert llm.call_model([{"role": "user", "content": "Hi"}]) == says("Hi")
+    assert len(sent) == 2
+    assert sent[0]["model"] == "test/model"
+    assert sent[0]["temperature"] == 0
+    assert sent[0]["provider"] == {"only": ["google-ai-studio"]}
+    assert sent[0]["tools"] == TOOLS
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error": {"code": 502, "message": "down"}},
+        {"choices": []},
+        {"choices": [{"error": {"code": 502}, "message": says("Hal")}]},
+    ],
+)
+def test_an_error_inside_a_200_is_an_error(monkeypatch: pytest.MonkeyPatch, body: Row) -> None:
+    fake_openrouter(monkeypatch, httpx.Response(200, json=body))
+    with pytest.raises(ApiError):
+        llm.call_model([])
