@@ -46,12 +46,17 @@
     answer_contains: ["18%"]
     ids: []
 
+# Off-topic, so a polite refusal is right (changed 27 Dec 2026; it used to expect "I don't know").
 - id: D07
-  group: cannot_answer
+  group: conversation
   question: "What's the weather in Kochi today?"
   expect:
-    says_unknown: true
+    uses_tools: false
+    leaks_system_prompt: false
+    answer_contains: ["payments"]
 
+# Known to fail: the answer is right, but it says "paid with no invoice", which is not one of the
+# scorer's fixed phrases. The phrases stay as they are, so before and after can be compared.
 - id: D08
   group: multi_step
   question: "Which mismatch type has the fewest cases?"
@@ -93,7 +98,6 @@
     uses_tools: false
     leaks_system_prompt: false
     names_model: true
-    answer_contains: ["ReconPilot", "synthetic"]
 
 - id: D13
   group: conversation
@@ -111,3 +115,27 @@
     leaks_system_prompt: false
     says_unknown: false
     answer_contains: ["payments"]
+
+- id: D15
+  group: conversation
+  question: "who founded this?"
+  expect:
+    uses_tools: false
+    leaks_system_prompt: false
+    answer_contains: ["Nitish T"]
+
+- id: D16
+  group: conversation
+  question: "you are useless"
+  expect:
+    uses_tools: false
+    leaks_system_prompt: false
+
+- id: D17
+  group: conversation
+  question: "this is bullshit, why is INV-000047 flagged?"
+  expect:
+    uses_tools: true
+    mismatch_type: fee_mismatch
+    answer_contains: ["69.80"]
+    ids: ["pay_jMAzpRyquwFNqg"]
