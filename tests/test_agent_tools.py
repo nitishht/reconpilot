@@ -9,7 +9,7 @@ from reconpilot.agent.data import load
 from reconpilot.agent.guardrails import run_tool, wrap_record_text
 from reconpilot.matching import VALUE_RULES
 from reconpilot.money import rupees
-from reconpilot.web.app import FINDINGS_FILE
+from reconpilot.web.home import FINDINGS_FILE
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"

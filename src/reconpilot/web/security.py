@@ -51,6 +51,12 @@ class RateLimit:
         self.lock = Lock()
         self.asked: dict[str, list[float]] = {}  # key -> times of recent questions
 
+    def left(self, key: str) -> int:
+        """How many questions this key can still ask. Looking does not use one up."""
+        start = self.clock() - self.seconds
+        with self.lock:
+            return max(0, self.limit - sum(t > start for t in self.asked.get(key, [])))
+
     def check(self, key: str) -> None:
         now = self.clock()
         with self.lock:

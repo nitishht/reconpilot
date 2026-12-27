@@ -1,3 +1,4 @@
+import json
 import re
 from copy import deepcopy
 
@@ -126,9 +127,14 @@ def test_each_limit_has_its_own_message(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_case_study_links_to_the_workspace_and_has_no_chat() -> None:
     page = client.get("/").text
-    assert page.index('id="types-h"') < page.index('id="try-h"') < page.index('id="proof-h"')
-    assert 'class="cta" href="/app"' in page
+    assert page.index('id="ways-h"') < page.index('id="one-h"') < page.index('id="built-h"')
+    assert 'class="button" href="/app"' in page
     assert "ask-form" not in page
+
+
+def page_payments(page: str) -> list[dict]:
+    """The data the browser gets for all the payments."""
+    return json.loads(page.split('type="application/json">')[1].split("</script>")[0])
 
 
 def test_workspace_lists_every_exception_highest_value_first() -> None:
@@ -136,24 +142,27 @@ def test_workspace_lists_every_exception_highest_value_first() -> None:
     assert response.status_code == 200
     page = response.text
     mismatches = load().mismatches
-    assert page.count('class="q-row ') == len(mismatches) == 37
+    assert page.count('class="item"') == len(mismatches) == 37
     assert all(m["payment_id"] in page for m in mismatches)
-    values = [rupees(v) for v in sorted((m["value_paise"] for m in mismatches), reverse=True)]
-    assert re.findall(r"<strong>(.*?)</strong>", page) == values
+    for kind in VALUE_RULES:
+        found = [m["value_paise"] for m in mismatches if m["mismatch_type"] == kind]
+        listed = page.split(f'<ul id="list-{kind}"')[1].split("</ul>")[0]
+        values = [rupees(v) for v in sorted(found, reverse=True)]
+        assert re.findall(r"<span>(₹.*?)</span>", listed) == values
 
 
 def test_workspace_filter_has_each_type_with_its_total() -> None:
     page = client.get("/app").text
     for kind in VALUE_RULES:
         found = tools.search_mismatches(type=kind)
-        total = rupees(found["total_value_paise"])
-        summary = f'value="{kind}" data-summary="{found["count"]} shown, {total}"'
-        assert summary in page
+        assert re.search(f'data-kind="{kind}".*?<span>{found["count"]}</span></button>', page)
+        rows = [p for p in page_payments(page) if p["kind"] == kind]
+        assert sum(p["value_paise"] for p in rows) == found["total_value_paise"]
 
 
 def test_workspace_asks_by_payment_when_there_is_no_invoice() -> None:
     page = client.get("/app").text
-    ids = re.findall(r'data-id="(.*?)"', page)
+    ids = [p["ask_id"] for p in page_payments(page)]
     for m in load().mismatches:
         no_invoice = m["mismatch_type"] == "paid_no_invoice"
         assert m["payment_id" if no_invoice else "invoice_number"] in ids
@@ -163,8 +172,9 @@ def test_workspace_asks_by_payment_when_there_is_no_invoice() -> None:
 def test_workspace_has_the_agent_panel_and_a_hidden_token_field() -> None:
     page = client.get("/app").text
     assert 'id="ask-input" maxlength="300"' in page
-    assert "only an admin can approve them" in page
-    assert 'id="ask-warn" hidden' in page
+    assert "I can't approve this myself." in page
+    assert 'class="warn" hidden' in page
+    assert 'id="token-form" hidden' in page
     assert '<input id="admin-token" type="password" autocomplete="off">' in page
 
 
@@ -176,6 +186,59 @@ def test_pages_never_insert_raw_html_or_store_the_token() -> None:
         assert unsafe not in code
     for storage in ("localStorage", "sessionStorage", "document.cookie", "console."):
         assert storage not in code
+
+
+def test_limits_shows_the_questions_left_without_using_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(web, "run_agent", lambda q: AgentResult(q, [], 0, "answered"))
+
+    def limits(ip: str) -> dict:
+        return client.get("/limits", headers={"CF-Connecting-IP": ip}).json()
+
+    for left in (5, 4, 3, 2, 1, 0):
+        assert limits("1.1.1.1") == {"per_hour": 5, "left": left, "daily_limit_reached": False}
+        client.post("/ask", json={"question": "Hi"}, headers={"CF-Connecting-IP": "1.1.1.1"})
+    assert limits("2.2.2.2")["left"] == 5
+    for n in range(ASKS_PER_DAY - 5):
+        client.post("/ask", json={"question": "Hi"}, headers={"CF-Connecting-IP": f"visitor-{n}"})
+    assert limits("2.2.2.2")["daily_limit_reached"] is True
+
+
+def test_a_used_up_model_quota_has_its_own_message(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_quota(question: str) -> AgentResult:
+        raise ApiError("llm", "secret detail", 429)
+
+    monkeypatch.setattr(web, "run_agent", no_quota)
+    response = client.post("/ask", json={"question": "Hi"})
+    assert response.status_code == 503
+    assert "no free quota left" in response.json()["detail"]
+
+
+def test_every_status_on_the_workspace_agrees_with_the_records() -> None:
+    """The design assumed "Settled" and "Recorded". Here each one is looked up by the agent's tool."""
+    for p in page_payments(client.get("/app").text):
+        record = tools.get_record(p["payment_id"])
+        settled = [s for s in record["settlements"] if s["payment_id"] == p["payment_id"]]
+        books, paid, bank = p["evidence"]
+        assert [r["who"] for r in p["evidence"]] == ["Books", "Payment", "Bank"]
+        assert (bank["value"] == "None found") == (not settled) == (p["settlement_id"] == "")
+        assert (bank["value"] == "Settled") <= bool(settled)
+        if books["label"] == "Invoice":
+            assert books["value"] == ("Recorded" if record["invoice"] else "None found")
+        if p["kind"] == "duplicate_payment":
+            assert (books["value"], paid["value"]) == ("One", "Two")
+            assert len(record["payments"]) == 2
+        if p["kind"] == "refund_not_in_books":
+            assert (books["value"], record["book_refunds"]) == ("None found", [])
+        # "short" and "more than" in the header are only true in this direction.
+        if p["kind"] == "amount_mismatch":
+            assert record["invoice"]["total"] > record["payments"][0]["amount"]
+        if p["kind"] == "fee_mismatch":
+            assert settled[0]["fee"] > settled[0]["amount"] * 2 // 100
+
+
+def test_each_payment_has_its_own_address() -> None:
+    invoices = [p["invoice"] for p in page_payments(client.get("/app").text)]
+    assert len(set(invoices)) == len(invoices)
 
 
 def test_the_limit_ends_after_an_hour() -> None:

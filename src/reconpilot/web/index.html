@@ -3,132 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReconPilot: three-way payment reconciliation</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/600.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/800.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
-<link rel="stylesheet" href="/static/style.css">
+<title>ReconPilot: $matched payments match, $flagged don't</title>
+<meta name="description" content="ReconPilot compares a shop's invoices, payments and bank settlements, finds what doesn't match, and explains why.">
+<link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/base.css">
+<link rel="stylesheet" href="/static/home.css">
 </head>
-<body>
-<div class="band">
- <div class="wrap">
-  <header class="top">
-    <span class="mark">ReconPilot</span>
-    <nav aria-label="Main"><a href="/app">Workspace</a><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a><a href="/api/results">Raw results</a></nav>
-  </header>
-  <div class="hero">
-    <h1>$payments_reconciled payments agree with the books and the bank. $payments_flagged don't.</h1>
-    <p class="lede">ReconPilot pulls a shop's invoices, card payments and bank settlements through their APIs, then lines up every payment across all three. Where a record is missing or the numbers disagree, it says which, and how much is at stake.</p>
-    <dl class="kpis">
-      <div class="kpi"><dt>Planted mismatches found</dt><dd class="big">$found of $planted</dd><dd class="cap">$false_alarms false alarms in $payments_checked synthetic payments</dd></div>
-      <div class="kpi"><dt>Value flagged for review</dt><dd class="big">$total_value</dd><dd class="cap">Not all lost: $money_gap is a money gap, the rest a records gap</dd></div>
-      <div class="kpi"><dt>Bank rows kept during API faults</dt><dd class="big">$ours_kept%</dd><dd class="cap">$total_rows rows, $ours_runs runs. A simple client kept $simple_kept%</dd></div>
-    </dl>
+<body class="page">
+<header class="hero">
+  <div class="strip" style="width:$strip_width%" role="img" aria-label="$flagged of $checked payments, drawn to scale and coloured by reason">$strip</div>
+  <div class="hero-in" style="--strip:$strip_width%">
+    <div class="top"><strong>ReconPilot</strong>
+      <nav aria-label="Main"><a href="/app">Workspace</a><a href="https://github.com/nitishht/reconpilot">Code</a><a href="/api/results" class="wide">Results</a></nav></div>
+    <h1><span class="wide-type matched">$matched</span><span class="tight matched-say">payments match the books and the bank.</span></h1>
+    <div class="hero-foot">
+      <p>The strip on the right is the rest, drawn to scale. ReconPilot finds every one, and its AI agent tells you what went wrong.</p>
+      <a class="button" href="/app">Go through the $flagged</a>
+      <span class="wide-type dont">$flagged don't.</span>
+    </div>
   </div>
- </div>
+</header>
+
+<main>
+<section class="white" aria-labelledby="ways-h"><div class="in">
+  <h2 id="ways-h" class="tight">$types ways to go wrong. $total_value to look into.</h2>
+  <div class="two">
+    <div><h3>One block, one payment</h3>
+      <ul class="stacks">
+$stacks
+      </ul></div>
+    <div><h3>The same $flagged, sized by money</h3>
+      <div class="map" role="img" aria-label="The $flagged payments as boxes, sized by money. The totals for each reason are in the table below.">
+$money_map
+      </div>
+      <p class="small">All $fee_count fee mismatches are the thin orange line at the bottom right.</p></div>
+  </div>
+  <details><summary>How each value is worked out</summary>
+    <div class="table"><table>
+      <thead><tr><th>Reason</th><th>What is counted</th><th>Gap</th><th class="n">Total</th></tr></thead>
+      <tbody>
+$value_rows
+      </tbody></table></div>
+    <p>The money gap is $money_gap: someone still has to pay it or be repaid. The records gap is $records_gap: the money moved correctly, but the books are missing an entry.</p>
+  </details>
+</div></section>
+
+<section class="example $example_kind" aria-labelledby="one-h"><div class="in">
+  <h2 id="one-h" class="open-one">Open one. $example_name on <span class="nowrap">$example_invoice</span></h2>
+  <div class="wide-type example-amount">$example_amount</div>
+  <p class="tight example-say">$example_say</p>
+  <div class="sum"><div>Bank took<strong class="wide-type">$fee_taken</strong></div><span class="wide-type sign">−</span><div>Agreed fee<strong class="wide-type">$agreed_fee</strong></div><span class="wide-type sign">=</span><div>Too much<strong class="wide-type">$example_amount</strong></div></div>
+</div></section>
+
+<section class="dark" aria-labelledby="ask-h"><div class="in ask $example_kind">
+  <div>
+    <h2 id="ask-h" class="tight">Then ask why</h2>
+    <div class="card"><strong>Why is $example_invoice flagged?</strong><p id="example-answer">$answer</p></div>
+    <p class="quiet">The agent's own answer from the test on $eval_date.</p>
+  </div>
+  <div>
+    <h3>Every answer shows what it read</h3>
+    <dl class="read"><div><dt>Payment</dt><dd class="id">$example_payment</dd></div><div class="hit"><dt>Agreed fee</dt><dd>$agreed_fee</dd></div></dl>
+    <dl class="read"><div><dt>Bank</dt><dd class="id">$example_settlement</dd></div><div class="hit"><dt>Fee taken</dt><dd>$fee_taken</dd></div></dl>
+    <ul class="rules"><li><strong>It looks things up.</strong> Amounts come from its tools, never from its own arithmetic.</li><li><strong>It ignores orders hidden in the data.</strong> Notes inside records are treated as text.</li><li><strong>It can't approve anything.</strong> It drafts a fix. A person decides.</li></ul>
+  </div>
 </div>
-<div class="wrap">
-  <section aria-labelledby="types-h">
-    <h2 id="types-h">The exceptions, reason first</h2>
-    <p class="sub">$total_value needs review. The money gap is what someone still has to pay or be repaid. The records gap moved correctly but is missing from the books.</p>
-    <div class="app">
-      <div class="app-bar">
-        <span class="t">Exceptions</span>
-        <div class="tabs" role="tablist" aria-label="Payments">
-          <button class="tab" role="tab" aria-selected="true" id="tab-review" aria-controls="panel-review">Needs review<b>$payments_flagged</b></button>
-          <button class="tab" role="tab" aria-selected="false" id="tab-ok" aria-controls="panel-ok">Matched<b>$payments_reconciled</b></button>
-        </div>
-      </div>
-      <div id="panel-review" role="tabpanel" aria-labelledby="tab-review">
-        <table class="ex">
-          <thead><tr><th>Reason</th><th class="ex-h">Example</th><th class="where-h">Breaks between</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
-          <tbody id="ex-rows">
-$exception_rows
-</tbody>
-        </table>
-        <div class="app-foot"><span>The earliest example of each type. All data is synthetic.</span>
-          <span>Money gap <strong>$money_gap</strong>&nbsp;&nbsp; Records gap <strong>$records_gap</strong></span></div>
-        <details class="rules"><summary>How each value is worked out</summary><p>$value_rules</p></details>
-      </div>
-      <div id="panel-ok" role="tabpanel" aria-labelledby="tab-ok" hidden><p class="matched-note">$payments_reconciled payments have an invoice with the same amount, a settlement, and the agreed fee. Nothing to do.</p></div>
-    </div>
-  </section>
 
-  <section aria-labelledby="try-h">
-    <div class="app try">
-      <div>
-        <h2 id="try-h">Try the agent</h2>
-        <p class="sub">Open the accountant's workspace: go through all the exceptions, ask why one was flagged, and see the draft fixes waiting for approval.</p>
-      </div>
-      <a class="cta" href="/app">Open the workspace</a>
-    </div>
-  </section>
-
-  <section aria-labelledby="proof-h">
-    <div class="proof">
-      <div>
-        <h2 id="proof-h">Checked against an answer key the rules never saw</h2>
-        <p class="score">$found of $planted</p>
-        <p class="score-note">planted mistakes found, with $false_alarms false alarms in $payments_checked payments. Measured $recon_date in Databricks. The mistakes were planted on purpose in synthetic data, and the rules were written for those same types, so this proves the pipeline end to end, not accuracy on a real shop.</p>
-      </div>
-      <table>
-        <thead><tr><th>Type</th><th>Planted</th><th>Found</th><th>Missed</th><th>False alarms</th></tr></thead>
-        <tbody>
+<div class="in measured" id="results">
+  <h2 class="tight">Does it work? We measured.</h2>
+  <div class="two">
+    <div>
+      <div class="wide-type result">$found of $planted</div>
+      <p>planted mistakes found, with $false_alarms false alarms in $checked payments. The mistakes and the rules cover the same $types_lower types, so this proves the pipeline works, not its accuracy on a real shop.</p>
+      <details><summary>Found and missed, by reason</summary>
+        <div class="table"><table>
+          <thead><tr><th>Reason</th><th>Planted</th><th>Found</th><th>Missed</th><th>False alarms</th></tr></thead>
+          <tbody>
 $score_rows
-</tbody>
-        <tfoot><tr><td>Total</td><td>$planted</td><td>$found</td>$missed_total$false_total</tr></tfoot>
-      </table>
+          </tbody>
+          <tfoot><tr><td>Total</td><td>$planted</td><td>$found</td>$missed_total$false_total</tr></tfoot></table></div>
+        <p>Measured $recon_date in Databricks, against an answer key the rules never saw.</p>
+      </details>
     </div>
-  </section>
-
-  <section aria-labelledby="runs-h">
-    <h2 id="runs-h">When the bank's API fails, nothing goes missing</h2>
-    <p class="sub">Both clients fetched the same $total_rows settlements from a test bank that fails on purpose: expired tokens, rate limits, server errors and timeouts. Each box is one run, filled by the share of rows that came back.</p>
-    <div class="runs">
+    <div class="agent-score">
+      <a class="wide-type result" href="$eval_url">$eval_passed of $eval_questions</a>
+      <p>agent answers right on a frozen test, $eval_stage. One block is one question. Outlined blocks failed.</p>
+$eval_rows
+    </div>
+    <div class="rows-kept">
+      <div class="wide-type result">$ours_kept%</div>
+      <p>of bank rows kept while the bank's API was made to fail. The same test on a simple client kept $simple_kept%. One box is one run.</p>
 $run_rows
-<p class="runs-note">Complete runs: ReconPilot $ours_complete of $ours_runs, simple client $simple_complete of $simple_runs. Fault rates: $faults. Measured $survival_date.</p>
-</div>
-  </section>
-
-  <section aria-labelledby="build-h">
-    <h2 id="build-h">How it's built</h2>
-    <div class="build">
-      <div class="stage"><h3>Collect</h3><p>An API client that retries, backs off and refreshes its own tokens.</p>
-        <ul><li>Python</li><li>httpx</li><li>OAuth2</li><li>Zoho Books API</li><li>Razorpay API</li></ul></div>
-      <div class="stage"><h3>Match</h3><p>Raw, clean and matched layers, so any result can be traced back to its source row.</p>
-        <ul><li>Databricks</li><li>PySpark</li><li>Delta Lake</li></ul></div>
-      <div class="stage"><h3>Ship</h3><p>Tested with pytest and served from a container.</p>
-        <ul><li>FastAPI</li><li>pytest</li><li>Ruff</li><li>GitHub Actions</li><li>Docker</li><li>Render</li></ul></div>
-      <div class="stage"><h3>Agent</h3><p>A hand-written tool-calling loop with guardrails and human approval.</p>
-        <ul><li>Gemini 3.5 Flash-Lite</li><li>Tool calling</li><li>OpenAI-compatible API</li><li>Rate limiting</li></ul></div>
+      <details><summary>What was made to fail</summary>
+        <p>Both clients fetched the same $total_rows settlements from a test bank that fails on purpose: $faults. Measured $survival_date.</p>
+      </details>
     </div>
-  </section>
+  </div>
+</div></section>
 
-  <p class="limits">The shop, Torque &amp; Thread, is fictional and all data is synthetic. Invoices come from Zoho Books and a shop file; payments and settlements come from ChaosBank, a test API written for this project. There is a Razorpay client for test mode, but no Razorpay payments are scored here. Counts come from the Databricks run; values come from the same rules run locally on the same export. An agent explains each mismatch and drafts a fix for approval. It <a href="$eval_url">scored $eval_passed of $eval_questions on a frozen eval, before fixes</a>.</p>
+<section class="in built" aria-labelledby="built-h">
+  <h2 id="built-h" class="tight">How it's built</h2>
+  <div class="stage"><h3 class="tight">Collect</h3><p>An API client that retries, backs off and refreshes its own tokens</p><p>Python, httpx, OAuth2, Zoho Books API, Razorpay API</p></div>
+  <div class="stage"><h3 class="tight">Match</h3><p>Raw, clean and matched layers, traceable to the source row</p><p>Databricks, PySpark, Delta Lake</p></div>
+  <div class="stage"><h3 class="tight">Explain</h3><p>A hand-written tool-calling loop: $tool_count tools, $max_steps steps at most, human approval</p><p>Gemini 3.5 Flash-Lite, OpenAI-compatible API</p></div>
+  <div class="stage"><h3 class="tight">Ship</h3><p>Tested on every push, served from a container</p><p>FastAPI, pytest, Ruff, GitHub Actions, Docker, Render</p></div>
+  <details><summary>Where the numbers come from</summary>
+    <p>Counts come from the Databricks run. Values come from the same rules, run locally on the same export. There is a Razorpay client for test mode, but no Razorpay payments are counted here.</p>
+  </details>
+</section>
+</main>
 
-  <footer>
-    <span>Built by Nitish T</span>
-    <nav><a href="https://github.com/nitishht">GitHub</a></nav>
-  </footer>
-</div>
-
-<script>
-// Click a row to highlight it. The tabs switch between the two panels.
-for (const row of document.querySelectorAll("#ex-rows tr")) {
-  const pick = () => {
-    const wasPicked = row.getAttribute("aria-selected") === "true";
-    document.querySelectorAll("#ex-rows tr").forEach(r => r.setAttribute("aria-selected", "false"));
-    row.setAttribute("aria-selected", String(!wasPicked));
-  };
-  row.onclick = pick;
-  row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-}
-const tabs = document.querySelectorAll(".tab");
-for (const tab of tabs) tab.onclick = () => tabs.forEach(t => {
-  t.setAttribute("aria-selected", String(t === tab));
-  document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab;
-});
-</script>
+<footer class="in foot"><p>Torque &amp; Thread is a fictional shop and all data is synthetic. Invoices come from Zoho Books and a shop file. Payments and settlements come from ChaosBank, a test API written for this project.</p><span>Built by Nitish T, <a href="https://github.com/nitishht">GitHub</a></span></footer>
 </body>
 </html>
