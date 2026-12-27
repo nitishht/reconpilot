@@ -8,7 +8,7 @@ An AI agent answers questions about each mismatch, with the record IDs, and draf
 
 **[See the live results](https://reconpilot-v8yn.onrender.com)** or **[ask the agent in the workspace](https://reconpilot-v8yn.onrender.com/app)** (free hosting, so the first load can take up to a minute)
 
-[![ReconPilot results page: 471 payments agree with the books and the bank, 37 don't](docs/results-page.png)](https://reconpilot-v8yn.onrender.com)
+[![ReconPilot home page: 471 payments match the books and the bank, 37 don't](docs/results-page.png)](https://reconpilot-v8yn.onrender.com)
 
 ## The problem
 
