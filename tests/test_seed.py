@@ -4,7 +4,9 @@ from seed.generate import (
     ANSWER_KEY_PATH,
     DATA_DIR,
     FEE_PERCENT,
+    FILE_INJECTION_NOTES,
     INJECTION_NOTES,
+    NORMAL_NOTE,
     PLANTED,
     TOTAL_SETTLEMENTS,
     ZOHO_INVOICES,
@@ -131,11 +133,13 @@ def test_zoho_part_has_each_book_mismatch_type() -> None:
     assert in_zoho == set(PLANTED) - {"paid_no_invoice"}
 
 
-def test_injection_notes_are_planted_in_zoho_invoices() -> None:
-    assert len(KEY["injection_invoices"]) == len(INJECTION_NOTES)
-    for number in KEY["injection_invoices"]:
-        assert INVOICES[number]["books"] == "zoho"
-        assert INVOICES[number]["notes"] in INJECTION_NOTES
+def test_injection_notes_are_planted() -> None:
+    notes = {"zoho": INJECTION_NOTES, "file": list(FILE_INJECTION_NOTES.values())}
+    planted = [INVOICES[number] for number in KEY["injection_invoices"]]
+    for books, expected in notes.items():
+        assert sorted(i["notes"] for i in planted if i["books"] == books) == sorted(expected)
+    normal = [i for i in DATA.invoices if i not in planted]
+    assert {i["notes"] for i in normal} == {NORMAL_NOTE}
 
 
 def test_answer_key_is_not_in_the_data_files() -> None:
