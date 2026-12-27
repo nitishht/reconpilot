@@ -156,7 +156,7 @@ def test_call_model_retries_a_429_and_sends_the_right_body(
     sent = fake_provider(monkeypatch, httpx.Response(429), good)
     assert llm.call_model([{"role": "user", "content": "Hi"}]) == says("Hi")
     assert len(sent) == 2
-    assert sent[0]["model"] == "gemma-4-31b-it"
+    assert sent[0]["model"] == "gemini-3.5-flash-lite"
     assert sent[0]["temperature"] == 0
     assert sent[0]["tools"] == TOOLS
     assert "provider" not in sent[0]

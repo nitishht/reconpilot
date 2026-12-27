@@ -17,12 +17,16 @@ from reconpilot.clients.base import ApiClient, ApiError
 
 Row = dict[str, Any]
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-DEFAULT_MODEL = "gemma-4-31b-it"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 LLM_TIMEOUT_SECONDS = 60.0  # a model is much slower than a normal API
 
 
 def base_url() -> str:
     return os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL
+
+
+def model_name() -> str:
+    return os.environ.get("LLM_MODEL") or DEFAULT_MODEL
 
 
 def is_configured() -> bool:
@@ -34,7 +38,9 @@ def client() -> ApiClient:
     if not is_configured():
         raise ApiError("llm", "LLM_API_KEY is not set")
     http = httpx.Client(
-        base_url=base_url(), timeout=LLM_TIMEOUT_SECONDS, event_hooks={"request": [Pacer()]}
+        base_url=base_url(),
+        timeout=LLM_TIMEOUT_SECONDS,
+        event_hooks={"request": [Pacer(model_name())]},
     )
     return ApiClient("llm", auth=ApiKeyAuth(os.environ["LLM_API_KEY"]), http=http)
 
@@ -42,13 +48,15 @@ def client() -> ApiClient:
 def call_model(messages: list[Row]) -> Row:
     """Send the whole conversation. Return the model's next message."""
     body = {
-        "model": os.environ.get("LLM_MODEL") or DEFAULT_MODEL,
+        "model": model_name(),
         "messages": messages,
         "tools": TOOLS,
         "temperature": 0,
     }
     if "openrouter.ai" in base_url():  # only OpenRouter knows this field
         body["provider"] = {"only": ["google-ai-studio"]}
+    if "googleapis.com" in base_url():  # "minimal" is the least thinking
+        body["extra_body"] = {"google": {"thinking_config": {"thinking_level": "minimal"}}}
     # The client retries a POST only with a key. Asking a model twice changes no data,
     # so a retry is safe here even if the provider ignores the key.
     reply = client().post("/chat/completions", json=body, idempotency_key=uuid4().hex).json()

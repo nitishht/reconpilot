@@ -1,6 +1,8 @@
 import httpx
 
-from reconpilot.agent.pacing import CHARS_PER_TOKEN, MAX_REQUESTS_PER_MINUTE, Pacer
+from reconpilot.agent.pacing import CHARS_PER_TOKEN, LIMITS, Pacer
+
+GEMMA = "gemma-4-31b-it"
 
 
 class FakeTime:
@@ -17,8 +19,8 @@ def request(tokens: int) -> httpx.Request:
 
 def test_waits_when_the_minute_has_too_many_requests() -> None:
     time = FakeTime()
-    pacer = Pacer(sleep=time.sleep, clock=lambda: time.now)
-    for _ in range(MAX_REQUESTS_PER_MINUTE):
+    pacer = Pacer(GEMMA, sleep=time.sleep, clock=lambda: time.now)
+    for _ in range(LIMITS[GEMMA][0]):
         pacer(request(1))
     assert time.now == 0
     pacer(request(1))
@@ -27,7 +29,7 @@ def test_waits_when_the_minute_has_too_many_requests() -> None:
 
 def test_waits_when_the_minute_has_too_many_tokens() -> None:
     time = FakeTime()
-    pacer = Pacer(sleep=time.sleep, clock=lambda: time.now)
+    pacer = Pacer(GEMMA, sleep=time.sleep, clock=lambda: time.now)
     pacer(request(10_000))
     pacer(request(6_000))
     assert time.now == 0
@@ -37,5 +39,15 @@ def test_waits_when_the_minute_has_too_many_tokens() -> None:
 
 def test_one_huge_request_does_not_wait_forever() -> None:
     time = FakeTime()
-    Pacer(sleep=time.sleep, clock=lambda: time.now)(request(50_000))
+    Pacer(GEMMA, sleep=time.sleep, clock=lambda: time.now)(request(50_000))
     assert time.now == 0
+
+
+def test_each_model_has_its_own_limits() -> None:
+    time = FakeTime()
+    pacer = Pacer("gemini-3.5-flash-lite", sleep=time.sleep, clock=lambda: time.now)
+    for _ in range(15):
+        pacer(request(10_000))  # far over Gemma's token limit
+    assert time.now == 0
+    pacer(request(1))
+    assert time.now >= 60
