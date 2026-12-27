@@ -1,17 +1,27 @@
-"""Public results page. Every number on it is read from the files in results/.
+"""Public results page and the agent's endpoints.
 
-Run locally:  uvicorn reconpilot.web.app:app --reload
+Every number on the page is read from the files in results/.
+
+Run locally:  uvicorn reconpilot.web.app:app --reload --env-file .env
 """
 
 import json
+import os
+from dataclasses import asdict
 from datetime import date
 from html import escape
 from pathlib import Path
 from string import Template
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+from reconpilot.agent.loop import run_agent
+from reconpilot.agent.tools import DRAFTS
+from reconpilot.clients.base import ApiError
+from reconpilot.money import rupees
 
 Row = dict[str, Any]
 
@@ -20,6 +30,10 @@ PAGE = Path(__file__).with_name("index.html")
 SURVIVAL_FILE = "survival_2026-12-23_67a8e0b.json"
 RECON_FILE = "recon_score_2026-12-26.json"
 FINDINGS_FILE = "recon_findings_2026-12-26.json"
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
 
 
 def load_results(results_dir: Path) -> dict[str, Row]:
@@ -67,17 +81,6 @@ TYPE_TEXT = {
         "Books and payments",
     ),
 }
-
-
-def rupees(paise: int) -> str:
-    """12345678 paise -> ₹1,23,456.78 (Indian grouping: last 3 digits, then pairs)."""
-    whole, cents = divmod(paise, 100)
-    head, tail = str(whole)[:-3], str(whole)[-3:]
-    pairs = []
-    while head:
-        pairs.insert(0, head[-2:])
-        head = head[:-2]
-    return f"₹{','.join([*pairs, tail])}.{cents:02d}"
 
 
 def nice_date(iso: str) -> str:
@@ -208,6 +211,27 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     @app.get("/api/results")
     def api_results() -> dict[str, Row]:
         return results
+
+    @app.post("/ask")
+    def ask(body: Question) -> Row:
+        if not os.environ.get("OPENROUTER_API_KEY") or not os.environ.get("OPENROUTER_MODEL"):
+            raise HTTPException(503, "The agent is not set up on this server.")
+        try:
+            return asdict(run_agent(body.question))
+        except ApiError as error:
+            raise HTTPException(502, "The model did not answer. Try again later.") from error
+
+    @app.get("/drafts")
+    def list_drafts() -> list[Row]:
+        return list(DRAFTS.values())
+
+    # Only a person calls this. The agent has no tool for it.
+    @app.post("/drafts/{draft_id}/approve")
+    def approve_draft(draft_id: str) -> Row:
+        if draft_id not in DRAFTS:
+            raise HTTPException(404, "No such draft.")
+        DRAFTS[draft_id]["status"] = "approved"
+        return DRAFTS[draft_id]
 
     return app
 
