@@ -106,6 +106,35 @@ def test_all_visitors_together_have_a_daily_cap(monkeypatch: pytest.MonkeyPatch)
     assert ask("one-more-visitor") == 429
 
 
+def test_each_limit_has_its_own_message(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(web, "run_agent", lambda q: AgentResult(q, [], 0, "answered"))
+
+    def last_message(ips: list[str]) -> str:
+        for ip in ips:
+            reply = client.post("/ask", json={"question": "Hi"}, headers={"CF-Connecting-IP": ip})
+        return reply.json()["detail"]
+
+    assert last_message(["same"] * 6) == "You've asked 5 questions this hour; try later."
+    everyone = [f"visitor-{n}" for n in range(ASKS_PER_DAY)]
+    assert "daily question limit" in last_message(everyone)
+
+
+def test_page_has_the_ask_section_below_the_exceptions() -> None:
+    page = client.get("/").text
+    assert page.index('id="types-h"') < page.index('id="ask-h"') < page.index('id="proof-h"')
+    section = page[page.index('id="ask-h"') : page.index('id="proof-h"')]
+    suggestions = section.split('id="ask-suggest"')[1].split("</div>")[0]
+    assert suggestions.count("<button") == 3
+    assert 'maxlength="300"' in section
+    assert "only an admin can approve them" in section
+
+
+def test_page_never_inserts_raw_html() -> None:
+    page = client.get("/").text
+    for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
+        assert unsafe not in page
+
+
 def test_the_limit_ends_after_an_hour() -> None:
     now = [0.0]
     limit = RateLimit(1, 3600, clock=lambda: now[0])

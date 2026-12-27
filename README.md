@@ -119,6 +119,5 @@ tests/                    pytest suite
 ## Roadmap
 
 - 30-question evaluation of the agent, frozen before the first scored run
-- Chat page for the agent
 - HubSpot as a source for customers and refund requests
 - Test on data from a fresh seed, to check the rules are not tied to this one dataset

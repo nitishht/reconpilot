@@ -38,10 +38,15 @@ class RateLimit:
     """
 
     def __init__(
-        self, limit: int, seconds: int, clock: Callable[[], float] = time.monotonic
+        self,
+        limit: int,
+        seconds: int,
+        message: str = "Too many questions. Try again later.",
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.limit = limit
         self.seconds = seconds
+        self.message = message
         self.clock = clock
         self.lock = Lock()
         self.asked: dict[str, list[float]] = {}  # key -> times of recent questions
@@ -55,7 +60,5 @@ class RateLimit:
             times = self.asked.setdefault(key, [])
             if len(times) >= self.limit:
                 wait = int(times[0] + self.seconds - now) + 1
-                raise HTTPException(
-                    429, "Too many questions. Try again later.", {"Retry-After": str(wait)}
-                )
+                raise HTTPException(429, self.message, {"Retry-After": str(wait)})
             times.append(now)

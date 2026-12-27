@@ -208,8 +208,14 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     results = load_results(results_dir)  # a missing file stops the app at start, not later
     page = render_page(results)
     app = FastAPI(title="ReconPilot results")
-    visitor_limit = RateLimit(ASKS_PER_HOUR, HOUR)
-    total_limit = RateLimit(ASKS_PER_DAY, DAY)
+    visitor_limit = RateLimit(
+        ASKS_PER_HOUR,
+        HOUR,
+        f"You've asked {ASKS_PER_HOUR} questions this hour; try later.",
+    )
+    total_limit = RateLimit(
+        ASKS_PER_DAY, DAY, "The agent has reached its daily question limit; try tomorrow."
+    )
 
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
