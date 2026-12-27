@@ -9,7 +9,7 @@ from reconpilot.agent.data import load
 from reconpilot.agent.loop import AgentResult
 from reconpilot.clients.base import ApiError
 from reconpilot.web import app as web
-from reconpilot.web.security import HourlyLimit
+from reconpilot.web.security import ASKS_PER_DAY, RateLimit
 
 client = TestClient(web.app)
 ADMIN = {"X-Admin-Token": "let-me-in"}
@@ -92,9 +92,23 @@ def test_each_visitor_gets_five_questions_an_hour(monkeypatch: pytest.MonkeyPatc
     assert ask("2.2.2.2") == 200
 
 
+def test_all_visitors_together_have_a_daily_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(web, "run_agent", lambda q: AgentResult(q, [], 0, "answered"))
+
+    def ask(ip: str) -> int:
+        headers = {"CF-Connecting-IP": ip}
+        return client.post("/ask", json={"question": "Hi"}, headers=headers).status_code
+
+    # One visitor's blocked questions must not count towards the total.
+    assert [ask("blocked") for _ in range(20)].count(200) == 5
+    others = [ask(f"visitor-{n}") for n in range(ASKS_PER_DAY - 5)]
+    assert set(others) == {200}
+    assert ask("one-more-visitor") == 429
+
+
 def test_the_limit_ends_after_an_hour() -> None:
     now = [0.0]
-    limit = HourlyLimit(1, clock=lambda: now[0])
+    limit = RateLimit(1, 3600, clock=lambda: now[0])
     limit.check("1.1.1.1")
     now[0] = 3599.0
     with pytest.raises(HTTPException) as error:

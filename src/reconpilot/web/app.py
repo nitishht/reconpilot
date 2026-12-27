@@ -22,7 +22,15 @@ from reconpilot.agent.loop import run_agent
 from reconpilot.agent.tools import DRAFTS
 from reconpilot.clients.base import ApiError
 from reconpilot.money import rupees
-from reconpilot.web.security import ASKS_PER_HOUR, HourlyLimit, check_admin, visitor_ip
+from reconpilot.web.security import (
+    ASKS_PER_DAY,
+    ASKS_PER_HOUR,
+    DAY,
+    HOUR,
+    RateLimit,
+    check_admin,
+    visitor_ip,
+)
 
 Row = dict[str, Any]
 
@@ -200,7 +208,8 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     results = load_results(results_dir)  # a missing file stops the app at start, not later
     page = render_page(results)
     app = FastAPI(title="ReconPilot results")
-    ask_limit = HourlyLimit(ASKS_PER_HOUR)
+    visitor_limit = RateLimit(ASKS_PER_HOUR, HOUR)
+    total_limit = RateLimit(ASKS_PER_DAY, DAY)
 
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
@@ -216,7 +225,9 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
 
     @app.post("/ask")
     def ask(body: Question, request: Request) -> Row:
-        ask_limit.check(visitor_ip(request))
+        # The visitor check comes first, so a blocked visitor cannot use up the total.
+        visitor_limit.check(visitor_ip(request))
+        total_limit.check("everyone")
         if not is_configured():
             raise HTTPException(503, "The agent is not set up on this server.")
         try:

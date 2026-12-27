@@ -1,4 +1,4 @@
-"""Who may approve a draft, and how often one visitor may ask a question."""
+"""Who may approve a draft, and how many questions may be asked."""
 
 import os
 import secrets
@@ -8,8 +8,10 @@ from threading import Lock
 
 from fastapi import HTTPException, Request
 
-ASKS_PER_HOUR = 5
-HOUR_SECONDS = 3600
+ASKS_PER_HOUR = 5  # for one visitor
+ASKS_PER_DAY = 100  # for all visitors together, to protect the model quota
+HOUR = 3600
+DAY = 24 * HOUR
 
 
 def check_admin(token: str | None) -> None:
@@ -29,24 +31,30 @@ def visitor_ip(request: Request) -> str:
     return request.headers.get("CF-Connecting-IP") or direct
 
 
-class HourlyLimit:
-    """Counts in memory, so a restart starts from zero."""
+class RateLimit:
+    """At most `limit` questions per `seconds` for each key, such as a visitor's IP.
 
-    def __init__(self, limit: int, clock: Callable[[], float] = time.monotonic) -> None:
+    Counts in memory, so a restart starts from zero.
+    """
+
+    def __init__(
+        self, limit: int, seconds: int, clock: Callable[[], float] = time.monotonic
+    ) -> None:
         self.limit = limit
+        self.seconds = seconds
         self.clock = clock
         self.lock = Lock()
-        self.asked: dict[str, list[float]] = {}  # ip -> times of recent questions
+        self.asked: dict[str, list[float]] = {}  # key -> times of recent questions
 
-    def check(self, ip: str) -> None:
+    def check(self, key: str) -> None:
         now = self.clock()
         with self.lock:
-            # Forget old questions of every visitor, so the dict cannot grow forever.
-            recent = {k: [t for t in v if t > now - HOUR_SECONDS] for k, v in self.asked.items()}
+            # Forget the old questions of every key, so the dict cannot grow forever.
+            recent = {k: [t for t in v if t > now - self.seconds] for k, v in self.asked.items()}
             self.asked = {k: v for k, v in recent.items() if v}
-            times = self.asked.setdefault(ip, [])
+            times = self.asked.setdefault(key, [])
             if len(times) >= self.limit:
-                wait = int(times[0] + HOUR_SECONDS - now) + 1
+                wait = int(times[0] + self.seconds - now) + 1
                 raise HTTPException(
                     429, "Too many questions. Try again later.", {"Retry-After": str(wait)}
                 )
