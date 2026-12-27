@@ -60,7 +60,7 @@ def test_the_prompt_names_the_model_from_the_settings(monkeypatch: pytest.Monkey
     model = use(monkeypatch, says("Hello"))
     loop.run_agent("What model do you use?")
     prompt = model.seen[0]["content"]
-    assert "you run on some/other-model" in prompt
+    assert "Model: some/other-model." in prompt
     assert "{model}" not in prompt and "gemini" not in prompt.lower()
 
 
