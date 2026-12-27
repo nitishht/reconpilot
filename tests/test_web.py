@@ -69,20 +69,17 @@ def test_page_numbers_come_from_the_files(tmp_path: Path) -> None:
         assert text not in page
 
 
-def test_stamps_and_ticks_follow_the_data(tmp_path: Path) -> None:
+def test_a_miss_or_false_alarm_is_marked_red(tmp_path: Path) -> None:
     survival, recon, findings = read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE)
-    good = create_page(tmp_path, survival, recon, findings)
-    assert good.count(">Unmatched<") == len(findings["by_type"])
-    recon["total"]["fn"] = 1  # one missed: the audit total must lose its green stamp
-    bad = create_page(tmp_path, survival, recon, findings)
-    assert bad.count(">Unmatched<") == good.count(">Unmatched<") + 1
-    assert bad.count(">Matched<") == good.count(">Matched<") - 1
+    assert 'class="bad"' not in create_page(tmp_path, survival, recon, findings)
+    recon["total"]["fn"] = 1
+    assert '<td class="bad">1</td>' in create_page(tmp_path, survival, recon, findings)
 
 
 def test_payments_reconciled_is_checked_less_flagged() -> None:
     findings = read(FINDINGS_FILE)
     left = findings["rows_checked"]["payments"] - findings["payments_flagged"]
-    assert f"<td>{left}</td>" in client.get("/").text
+    assert f"Matched<b>{left}</b>" in client.get("/").text
 
 
 def test_rupees_use_indian_commas() -> None:

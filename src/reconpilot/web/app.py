@@ -4,6 +4,7 @@ Run locally:  uvicorn reconpilot.web.app:app --reload
 """
 
 import json
+from datetime import date
 from html import escape
 from pathlib import Path
 from string import Template
@@ -33,89 +34,111 @@ def load_results(results_dir: Path) -> dict[str, Row]:
     }
 
 
-def amount(paise: int) -> str:
-    """12345678 paise -> 1,23,456.78 (Indian grouping: last 3 digits, then pairs)."""
+# kind: (name, what went wrong, which two records disagree)
+TYPE_TEXT = {
+    "amount_mismatch": (
+        "Amount mismatch",
+        "Customer paid less than the invoice.",
+        "Books and payments",
+    ),
+    "duplicate_payment": (
+        "Duplicate payment",
+        "Same invoice paid twice; the books show one.",
+        "Books and payments",
+    ),
+    "fee_mismatch": (
+        "Fee mismatch",
+        "Bank took more than the agreed fee.",
+        "Payments and bank",
+    ),
+    "missing_settlement": (
+        "Missing settlement",
+        "Payment captured, never reached the bank.",
+        "Payments and bank",
+    ),
+    "paid_no_invoice": (
+        "Paid, no invoice",
+        "Money arrived for an invoice the books don't have.",
+        "Books and payments",
+    ),
+    "refund_not_in_books": (
+        "Refund not in books",
+        "Refund went out; the books never recorded it.",
+        "Books and payments",
+    ),
+}
+
+
+def rupees(paise: int) -> str:
+    """12345678 paise -> ₹1,23,456.78 (Indian grouping: last 3 digits, then pairs)."""
     whole, cents = divmod(paise, 100)
     head, tail = str(whole)[:-3], str(whole)[-3:]
     pairs = []
     while head:
         pairs.insert(0, head[-2:])
         head = head[:-2]
-    return f"{','.join([*pairs, tail])}.{cents:02d}"
+    return f"₹{','.join([*pairs, tail])}.{cents:02d}"
 
 
-def rupees(paise: int) -> str:
-    return "₹" + amount(paise)
+def nice_date(iso: str) -> str:
+    """2026-12-26 -> 26 Dec 2026"""
+    day = date.fromisoformat(iso)
+    return f"{day.day} {day:%b %Y}"
 
 
-def label(kind: str) -> str:
-    return escape(kind.replace("_", " ").capitalize())
-
-
-def stamp(ok: bool) -> str:
-    return f'<span class="stamp {"ok" if ok else "no"}">{"Matched" if ok else "Unmatched"}</span>'
-
-
-def tick(ok: bool) -> str:
-    """The auditor's mark: a tick when the count agrees, a cross when it does not."""
-    if ok:
-        return '<span class="tick ok" role="img" aria-label="agrees">✓</span>'
-    return '<span class="tick no" role="img" aria-label="does not agree">✗</span>'
-
-
-def example_text(example: Row | None) -> str:
-    if example is None:
-        return ""
-    number, payment = escape(example["invoice_number"]), escape(example["payment_id"])
-    value = rupees(example["value_paise"])
-    return f'<span class="ref">e.g. {number} <span>{payment}</span> <span>{value}</span></span>'
-
-
-def ledger_rows(by_type: dict[str, Row], rules: dict[str, str]) -> str:
-    """One line per type. The value goes in the money column or the records column."""
+def exception_rows(by_type: dict[str, Row]) -> str:
+    """One line per mismatch type, with one example record."""
     rows = []
     for kind, found in by_type.items():
-        value = amount(found["value_paise"])
-        money, records = (value, "") if found["gap"] == "money" else ("", value)
+        name, why, between = TYPE_TEXT[kind]
+        example = found["example"] or {"invoice_number": "", "payment_id": ""}
         rows.append(
-            f'<tr><th scope="row"><span class="entry"><b>{label(kind)}</b>'
-            f"{stamp(found['count'] == 0)}</span>"
-            f'<span class="rule">{int(found["count"])} entries. Value: '
-            f"{escape(rules[kind])}</span>{example_text(found['example'])}</th>"
-            f"<td>{money}</td><td>{records}</td></tr>"
+            f'<tr class="{kind}" tabindex="0" aria-selected="false">'
+            f'<td><div class="reason"><i aria-hidden="true"></i><div><b>{name}</b>'
+            f"<span>{why}</span></div></div></td>"
+            f'<td class="ids"><code>{escape(example["invoice_number"])}</code>'
+            f"<code>{escape(example['payment_id'])}</code></td>"
+            f'<td class="where">{between}</td><td class="num">{found["count"]}</td>'
+            f'<td class="num"><b>{rupees(found["value_paise"])}</b></td></tr>'
         )
     return "\n".join(rows)
 
 
+def value_rules(rules: dict[str, str]) -> str:
+    return "; ".join(f"{TYPE_TEXT[kind][0]}: {escape(text)}" for kind, text in rules.items()) + "."
+
+
 def bad_if(count: int) -> str:
     """Missed and false alarm counts turn red only when there is something wrong."""
-    return f'<td class="no">{count}</td>' if count else f"<td>{count}</td>"
+    return f'<td class="bad">{count}</td>' if count else f"<td>{count}</td>"
 
 
-def agrees(score: Row) -> bool:
-    return score["fn"] == 0 and score["fp"] == 0
-
-
-def audit_rows(by_type: dict[str, Row]) -> str:
+def score_rows(by_type: dict[str, Row]) -> str:
     return "\n".join(
-        f'<tr><th scope="row">{label(kind)}</th><td>{s["tp"] + s["fn"]}</td><td>{s["tp"]}</td>'
-        f"{bad_if(s['fn'])}{bad_if(s['fp'])}<td>{tick(agrees(s))}</td></tr>"
+        f"<tr><td>{TYPE_TEXT[kind][0]}</td><td>{s['tp'] + s['fn']}</td><td>{s['tp']}</td>"
+        f"{bad_if(s['fn'])}{bad_if(s['fp'])}</tr>"
         for kind, s in by_type.items()
     )
 
 
-def run_rows(runs: list[Row]) -> str:
-    """One line per test run: the rows each client kept."""
-    kept: dict[int, dict[str, Row]] = {}
-    for run in runs:
-        kept.setdefault(run["seed"], {})[run["client"]] = run
+def run_rows(survival: Row) -> str:
+    """One box per test run, filled by the share of rows that client kept."""
+    total = survival["total_rows"]
     rows = []
-    for seed, clients in kept.items():
-        cells = "".join(
-            f"<td>{clients[name]['unique_rows']} {tick(clients[name]['complete'])}</td>"
-            for name in ("ours", "simple")
+    for client, name in [("ours", "ReconPilot client"), ("simple", "Simple client")]:
+        kept = [r["unique_rows"] for r in survival["runs"] if r["client"] == client]
+        boxes = "".join(
+            f'<div class="cell{"" if n == total else " partial"}" title="Run {i}: {n} of {total} '
+            f'rows"><b style="height:{100 * n / total:.0f}%"></b></div>'
+            for i, n in enumerate(kept, start=1)
         )
-        rows.append(f'<tr><th scope="row">Run {seed}</th>{cells}</tr>')
+        numbers = ", ".join(str(n) for n in kept)
+        percent = survival["summary"][client]["kept_percent"]
+        rows.append(
+            f'<span class="label">{name}</span><div class="cells" role="img" '
+            f'aria-label="{name}: rows kept per run, of {total}: {numbers}">{boxes}</div>'
+            f'<span class="pct">{percent}%</span>'
+        )
     return "\n".join(rows)
 
 
@@ -144,29 +167,28 @@ def render_page(results: dict[str, Row]) -> str:
         "simple_runs": simple["runs"],
         "total_rows": survival["total_rows"],
         "faults": fault_text(survival["faults"]),
-        "survival_date": survival["date"],
+        "survival_date": nice_date(survival["date"]),
         "found": recon["total"]["tp"],
         "planted": recon["total"]["planted"],
-        "recon_date": recon["date"],
+        "false_alarms": recon["total"]["fp"],
+        "recon_date": nice_date(recon["date"]),
         "payments_checked": checked,
         "payments_flagged": flagged,
         "payments_reconciled": checked - flagged,
-        "invoices_checked": findings["rows_checked"]["invoices"],
         "total_value": rupees(findings["total"]["value_paise"]),
-        "money_gap": amount(findings["total"]["money_gap_paise"]),
-        "records_gap": amount(findings["total"]["records_gap_paise"]),
+        "money_gap": rupees(findings["total"]["money_gap_paise"]),
+        "records_gap": rupees(findings["total"]["records_gap_paise"]),
     }
     safe = {key: escape(str(value)) for key, value in values.items()}
     page = Template(PAGE.read_text(encoding="utf-8"))
     return page.substitute(
         safe,
-        ledger_rows=ledger_rows(findings["by_type"], findings["value_rules"]),
-        audit_rows=audit_rows(recon["by_type"]),
-        run_rows=run_rows(survival["runs"]),
+        exception_rows=exception_rows(findings["by_type"]),
+        value_rules=value_rules(findings["value_rules"]),
+        score_rows=score_rows(recon["by_type"]),
+        run_rows=run_rows(survival),
         missed_total=bad_if(recon["total"]["fn"]),
         false_total=bad_if(recon["total"]["fp"]),
-        audit_stamp=stamp(agrees(recon["total"])),
-        matched_stamp=stamp(True),
     )
 
 
