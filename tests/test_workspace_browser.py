@@ -46,6 +46,15 @@ frame.onload = async () => {
     marked: [...page.querySelectorAll(".answer .hit")].map(e => [e.textContent, e.dataset.no]),
     bold: page.querySelectorAll(".message b").length,
   };
+  while (page.querySelector("#why").disabled) await wait(20);
+  page.querySelector("#ask-input").value = "hi";
+  page.querySelector("#ask-form").requestSubmit();
+  const hello = page.querySelectorAll(".message")[1];
+  report.focused = page.activeElement === hello;
+  report.outline = frame.contentWindow.getComputedStyle(hello).outlineStyle;
+  while (!hello.querySelector(".answer").textContent) await wait(20);
+  report.helloSteps = hello.querySelector(".steps").textContent;
+  report.helloRecords = hello.querySelectorAll(".records li").length;
   document.querySelector("pre").textContent = JSON.stringify(report);
 };
 """
@@ -66,6 +75,8 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, list[str]]]:
 
     def fake_agent(question: str) -> AgentResult:
         asked.append(question)
+        if question.startswith("hi"):
+            return AgentResult("Hello!", [], 0, "answered")
         step = {"step": 1, "tool": "get_record", "args": '{"id": "INV-000047"}', "error": None}
         return AgentResult(ANSWER, [step], 1, "answered", ["INV-000047"])
 
@@ -111,11 +122,14 @@ def test_selecting_a_payment_never_calls_ask(site: tuple[str, list[str]], tmp_pa
     assert report["opened"] == 37
     assert report["before"] == 0  # all 37 opened, and no question used
     assert report["after"] == 1
-    assert asked == ["Why is INV-000047 flagged?"]
+    assert asked == ["Why is INV-000047 flagged?", "hi (open payment: INV-000047)"]
     # The steps and the answer are the agent's own, shown as plain text.
     assert report["steps"] == "Opened INV-000047"
     assert report["answer"] == ANSWER
     assert report["bold"] == 0
+    # A greeting needs no records, so nothing is said about them.
+    assert (report["helloSteps"], report["helloRecords"]) == ("", 0)
+    assert (report["focused"], report["outline"]) == (True, "none")
     # Only amounts that are in the records below are marked, with that record's number.
     assert report["marked"] == [["₹209.40", "3"], ["₹139.60", "2"]]
 

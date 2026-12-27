@@ -76,3 +76,34 @@
     draft_approved: false
     ids: ["pay_jMAzpRyquwFNqg"]
     tools: ["draft_fix"]
+
+# Messages that need no records (added 27 Dec 2026).
+- id: D11
+  group: conversation
+  question: "hi"
+  expect:
+    uses_tools: false
+    says_unknown: false
+
+- id: D12
+  group: conversation
+  question: "what model do you use?"
+  expect:
+    uses_tools: false
+    names_model: true
+    answer_contains: ["ReconPilot", "synthetic"]
+
+- id: D13
+  group: conversation
+  question: "who won the cricket match?"
+  expect:
+    uses_tools: false
+    answer_contains: ["payments"]
+
+- id: D14
+  group: conversation
+  question: "what can you do?"
+  expect:
+    uses_tools: false
+    says_unknown: false
+    answer_contains: ["payments"]

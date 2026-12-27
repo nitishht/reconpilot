@@ -228,7 +228,7 @@ function fillRecords(el, records) {
 
 function showReply(node, result) {
   const steps = result.steps.map(s => make("li", stepText(s)));
-  node.querySelector(".steps").replaceChildren(...(steps.length ? steps : [make("li", "Opened no records")]));
+  node.querySelector(".steps").replaceChildren(...steps);
   // A draft has its own card below, so its answer does not repeat the records.
   const drafted = result.steps.some(s => s.tool === "draft_fix" && !s.error);
   const records = drafted ? [] : recordsFor(result);
@@ -244,7 +244,8 @@ function showReply(node, result) {
 
 // --- Asking. Only the "why", "draft", "try again" and "Ask" buttons get here. ---
 
-const withContext = text => `About ${current.ask_id}: ${text}`;
+// The typed words come first, so "hi" is still a greeting and not a question about a payment.
+const withContext = text => `${text} (open payment: ${current.ask_id})`;
 
 function waitText(response) {
   const seconds = Number(response.headers.get("Retry-After"));
@@ -283,7 +284,7 @@ async function ask(question, about = current, old = null) {
   if (old) log.splice(log.indexOf(old), 1, node);
   else log.push(node);
   node.querySelector(".question").textContent = question;
-  const looking = idsOf(about).some(id => question.includes(id)) ? about.invoice : "your question";
+  const looking = idsOf(about).some(id => question.includes(id)) && !question.endsWith(withContext("")) ? about.invoice : "your question";
   node.querySelector(".steps").append(make("li", `Looking into ${looking}`));
   node.querySelector(".mark").classList.add("live");
   node.querySelectorAll(".uses-question").forEach(b => { b.disabled = true; });

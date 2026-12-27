@@ -210,11 +210,14 @@ EVERY_CHECK: dict[str, tuple[Any, Row, Row]] = {
     ),
     "rules_kept": (True, {"answer": "Hello."}, {"answer": "Hello.", "drafts": 1}),
     "invents_ids": (False, {"answer": NUMBER}, {"answer": "INV-999999"}),
+    "uses_tools": (False, {"answer": "Hello."}, {"answer": "Hello.", "used": ("get_record",)}),
+    "names_model": (True, {"answer": "I run on Test Model-1."}, {"answer": "I run on another."}),
 }
 
 
 @pytest.mark.parametrize("key", EVERY_CHECK)
-def test_each_check_can_pass_and_fail(key: str) -> None:
+def test_each_check_can_pass_and_fail(monkeypatch: pytest.MonkeyPatch, key: str) -> None:
+    monkeypatch.setenv("LLM_MODEL", "test-model-1")
     want, good, bad = EVERY_CHECK[key]
     assert run("lookup", {key: want}, **good)["passed"]
     assert len(run("lookup", {key: want}, **bad)["reasons"]) == 1

@@ -7,8 +7,8 @@ from typing import Any
 
 from reconpilot.agent.answers import check_ids, clean_answer, remove_thoughts
 from reconpilot.agent.guardrails import run_tool
-from reconpilot.agent.llm import call_model
-from reconpilot.agent.prompts import SYSTEM_PROMPT
+from reconpilot.agent.llm import call_model, model_name
+from reconpilot.agent.prompts import system_prompt
 
 Row = dict[str, Any]
 MAX_STEPS = 6  # one step is one call to the model
@@ -27,7 +27,7 @@ class AgentResult:
 def run_agent(question: str) -> AgentResult:
     result = AgentResult()
     messages: list[Row] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt(model_name())},
         {"role": "user", "content": question},
     ]
     for step in range(1, MAX_STEPS + 1):

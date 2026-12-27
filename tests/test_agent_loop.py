@@ -55,6 +55,15 @@ def test_direct_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [m["role"] for m in model.seen] == ["system", "user"]
 
 
+def test_the_prompt_names_the_model_from_the_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_MODEL", "some/other-model")
+    model = use(monkeypatch, says("Hello"))
+    loop.run_agent("What model do you use?")
+    prompt = model.seen[0]["content"]
+    assert "you run on some/other-model" in prompt
+    assert "{model}" not in prompt and "gemini" not in prompt.lower()
+
+
 def test_one_tool_then_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     request = asks_for(tool_call("get_policy", '{"topic": "fee"}'))
     model = use(monkeypatch, request, says("The fee is 2%."))

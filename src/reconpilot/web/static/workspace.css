@@ -1,6 +1,8 @@
 /* The workspace. Only the current payment's colour (--c) is used; the rest is ink, white and pale. */
 .page{height:100dvh;background:#fff;font-size:16px;line-height:1.5}
 .app{height:100%;display:grid;grid-template-columns:288px minmax(0,1fr)}
+/* Only code moves the focus to these, never the Tab key, so they need no outline. */
+[tabindex="-1"]:focus{outline:none}
 .unseen{position:absolute;top:0;left:0;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .quiet{color:var(--grey);font-size:15px}
 .small{font-size:14px;margin-top:9px}
@@ -32,7 +34,7 @@
 .about{display:flex;justify-content:space-between;gap:12px;color:var(--grey)}
 .about > span:first-child{display:flex;align-items:center;gap:9px}
 .about i{width:10px;height:10px;background:var(--c)}
-h1{margin-top:20px;outline-offset:6px}
+h1{margin-top:20px}
 /* Shrink the amount until all its characters (--n) fit on one line. */
 .amount{display:block;font-size:min(92px,calc(100cqw / (var(--n) * .66)));margin-left:-.03em;white-space:nowrap}
 .say{display:block;font-size:25px;font-weight:600;margin-top:14px}
