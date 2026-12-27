@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReconPilot: three-way payment reconciliation</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<style>
+:root{
+  --paper:#EDEFF2; --sheet:#F7F8FA; --ink:#172036; --ink-2:#4A5368; --rule:#C9CED8; --thread:#AEB5C3;
+  --amount:#C2410C; --duplicate:#1D4ED8; --fee:#A21CAF; --missing:#B45309; --noinv:#0F766E; --refund:#BE123C;
+  --navy:#121A2E; --navy-2:#1B2540; --good:#34D399;
+  --sans:"Schibsted Grotesk",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#111726;--sheet:#182033;--ink:#E7EAF1;--ink-2:#A4ACBE;--rule:#2C364D;--thread:#3B4660;
+  --amount:#FB923C;--duplicate:#7AA2FF;--fee:#E879F9;--missing:#FBBF24;--noinv:#2DD4BF;--refund:#FB7185}
+}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--sans)}
+td:not(:first-child),.pct{font-variant-numeric:tabular-nums}
+body{margin:0}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--duplicate);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+code{font:400 .86em var(--mono)}
+
+
+/* navy band */
+.band{background:var(--navy);color:#EEF1F7}
+.band a{color:#EEF1F7}
+.band .lede{color:#B4BDD0}
+.band .hero{padding:44px 0 64px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:44px 0 0}
+.kpi{background:var(--navy-2);border:1px solid #2A3550;border-radius:10px;padding:20px 22px;margin:0}
+.kpi dt{font-size:14.5px;color:#B4BDD0}
+.kpi dd{margin:0}
+.kpi .big{font-weight:800;font-size:clamp(30px,3.6vw,42px);letter-spacing:-.02em;line-height:1.15;margin:8px 0 6px;color:var(--good)}
+.kpi:nth-child(2) .big{color:#EEF1F7}
+.kpi .cap{font-size:14px;color:#94A0B8;line-height:1.45}
+@media (max-width:820px){ .kpis{grid-template-columns:1fr} }
+
+/* top bar */
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0}
+.mark{font-weight:800;font-size:19px;letter-spacing:-.01em}
+.top nav{display:flex;gap:22px;font-size:15px}
+
+/* hero */
+.hero{padding:44px 0 20px}
+h1{font-weight:800;font-size:clamp(38px,6.2vw,76px);line-height:.98;letter-spacing:-.035em;margin:0;max-width:15ch}
+.lede{max-width:58ch;color:var(--ink-2);margin:22px 0 0;font-size:18px}
+
+/* the threads figure */
+.figure{margin:40px 0 0;background:var(--sheet);border:1px solid var(--rule);border-radius:3px;padding:22px 22px 18px}
+.rails{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:14px;color:var(--ink-2);margin-bottom:10px}
+.rails span:nth-child(2){text-align:center}.rails span:nth-child(3){text-align:right}
+.rails b{display:block;color:var(--ink);font-weight:600;font-size:15px}
+
+.caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:var(--ink-2);margin-top:12px}
+.key{display:flex;gap:22px;flex-wrap:wrap}
+.key i{display:inline-block;width:26px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:7px}
+.key .gap i{border-top-style:dotted}
+
+/* types */
+section{padding:72px 0 0}
+h2{font-weight:800;font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;max-width:22ch}
+.sub{color:var(--ink-2);max-width:60ch;margin:0 0 26px}
+.types{display:grid;grid-template-columns:repeat(2,1fr);gap:0 48px;border-top:2px solid var(--ink)}
+.group h3{font-size:15px;font-weight:600;margin:14px 0 4px;color:var(--ink-2)}
+.group h3 span{color:var(--ink);font-weight:800}
+.type{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:14px 1fr auto;gap:4px 14px;width:100%;
+  padding:16px 0;border-bottom:1px solid var(--rule)}
+.type .sw{width:14px;height:14px;border-radius:50%;background:var(--c);margin-top:5px}
+.type .name{font-weight:600;font-size:18px}
+.type .val{font-weight:600;text-align:right}
+.type .why{grid-column:2/4;color:var(--ink-2);font-size:15px}
+.type .eg{grid-column:2/4;font-size:13.5px;color:var(--ink-2)}
+.type .eg code{color:var(--ink)}
+.type[aria-pressed="true"] .name{text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:3px;text-underline-offset:5px}
+.type:hover .name{color:var(--c)}
+.total{display:flex;justify-content:space-between;padding:16px 0;border-bottom:2px solid var(--ink);font-weight:800;font-size:18px;grid-column:1/-1}
+.total small{display:block;font-weight:400;font-size:14px;color:var(--ink-2)}
+
+
+/* exceptions app window */
+.app{border:1px solid var(--rule);border-radius:10px;background:var(--sheet);overflow:hidden;box-shadow:0 1px 0 var(--rule),0 18px 40px -24px rgba(23,32,54,.35)}
+.app-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.app-bar .t{font-weight:800}
+.tabs{display:flex;gap:4px;background:var(--paper);padding:3px;border-radius:7px}
+.tab{all:unset;cursor:pointer;padding:6px 12px;border-radius:5px;font-size:14px;color:var(--ink-2)}
+.tab[aria-selected="true"]{background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(23,32,54,.12)}
+.tab b{font-variant-numeric:tabular-nums;margin-left:6px}
+.ex{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:normal}
+.ex .num{font-variant-numeric:tabular-nums}
+.ex th{font-weight:600;color:var(--ink-2);text-align:left;padding:10px 18px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.ex td{padding:13px 18px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.ex td.num,.ex th.num{text-align:right}
+.ex tr{cursor:default}
+.ex tbody tr:hover td{background:color-mix(in srgb,var(--c) 7%,transparent)}
+.ex tr[aria-selected="true"] td{background:color-mix(in srgb,var(--c) 11%,transparent)}
+.reason{display:flex;gap:10px;align-items:baseline}
+.reason i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);transform:translateY(-1px)}
+.reason b{display:block;font-weight:600}
+.reason span{color:var(--ink-2);font-size:13.5px}
+.ids code{display:block;color:var(--ink-2)}
+.ids code:first-child{color:var(--ink)}
+.where{color:var(--ink-2);white-space:nowrap}
+.app-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;padding:14px 18px;font-size:14px;color:var(--ink-2)}
+.app-foot strong{color:var(--ink)}
+.matched-note{padding:28px 18px;color:var(--ink-2)}
+@media (max-width:820px){ .ex .where,.ex th.where-h,.ex .ids,.ex th.ex-h{display:none} .ex td,.ex th{padding:11px 12px} .app{margin:0 -8px} }
+
+/* proof */
+.proof{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:start}
+.score{font-weight:800;font-size:clamp(64px,9vw,116px);line-height:.9;letter-spacing:-.04em;margin:0}
+.score-note{margin:14px 0 0;color:var(--ink-2);max-width:46ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 0;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;color:var(--ink-2);border-bottom:2px solid var(--ink)}
+tfoot td{font-weight:800;border-bottom:2px solid var(--ink)}
+
+/* runs */
+.runs{display:grid;grid-template-columns:auto 1fr auto;gap:14px 22px;align-items:center;max-width:860px}
+.runs .label{font-weight:600}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.cell{height:38px;border:1.5px solid var(--ink);border-radius:2px;position:relative;overflow:hidden;background:var(--sheet)}
+.cell b{position:absolute;inset:auto 0 0 0;background:var(--ink)}
+.cell.partial{border-color:var(--refund)}
+.cell.partial b{background:var(--refund);opacity:.85}
+.runs .pct{font-weight:800;font-size:22px;text-align:right}
+.runs-note{grid-column:1/-1;color:var(--ink-2);font-size:14px;margin:4px 0 0}
+
+/* build */
+.build{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px;border-top:2px solid var(--ink)}
+.stage{padding:18px 0}
+.stage h3{margin:0 0 6px;font-size:18px;font-weight:800}
+.stage p{margin:0 0 12px;color:var(--ink-2);font-size:15px}
+.stage ul{list-style:none;margin:0;padding:0;font-size:15px}
+.stage li{padding:6px 0;border-bottom:1px solid var(--rule)}
+
+.limits{margin-top:72px;padding:24px 0;border-top:1px solid var(--rule);color:var(--ink-2);font-size:15px;max-width:72ch}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:26px 0 48px;border-top:2px solid var(--ink);font-size:15px}
+footer nav{display:flex;gap:22px}
+
+@media (max-width:820px){
+  .types,.proof,.build{grid-template-columns:1fr}
+  .proof{gap:28px}
+  .runs{grid-template-columns:1fr auto}
+  .runs .cells{grid-column:1/-1;order:3}
+  .figure{padding:14px}
+  .rails{font-size:12px}.rails b{font-size:13px}
+}
+
+</style>
+</head>
+<body>
+<div class="band">
+ <div class="wrap">
+  <header class="top">
+    <span class="mark">ReconPilot</span>
+    <nav aria-label="Main"><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a><a href="/api/results">Raw results</a></nav>
+  </header>
+  <div class="hero">
+    <h1>471 payments agree with the books and the bank. 37 don't.</h1>
+    <p class="lede">ReconPilot pulls a shop's invoices, card payments and bank settlements through their APIs, then lines up every payment across all three. Where a record is missing or the numbers disagree, it says which, and how much is at stake.</p>
+    <dl class="kpis">
+      <div class="kpi"><dt>Planted mismatches found</dt><dd class="big">37 of 37</dd><dd class="cap">0 false alarms in 508 synthetic payments</dd></div>
+      <div class="kpi"><dt>Value flagged for review</dt><dd class="big">₹6,00,575.20</dd><dd class="cap">Not all lost: ₹2,99,770.20 is a money gap, the rest a records gap</dd></div>
+      <div class="kpi"><dt>Bank rows kept during API faults</dt><dd class="big">100.0%</dd><dd class="cap">500 rows, 10 runs. A simple client kept 43.0%</dd></div>
+    </dl>
+  </div>
+ </div>
+</div>
+<div class="wrap">
+  <section aria-labelledby="types-h">
+    <h2 id="types-h">The exceptions, reason first</h2>
+    <p class="sub">₹6,00,575.20 needs review. About half is money someone still has to pay or be repaid; the rest moved correctly but is missing from the books.</p>
+    <div class="app">
+      <div class="app-bar">
+        <span class="t">Exceptions</span>
+        <div class="tabs" role="tablist" aria-label="Payments">
+          <button class="tab" role="tab" aria-selected="true" id="tab-review">Needs review<b>37</b></button>
+          <button class="tab" role="tab" aria-selected="false" id="tab-ok">Matched<b>471</b></button>
+        </div>
+      </div>
+      <div id="panel-review">
+        <table class="ex">
+          <thead><tr><th>Reason</th><th class="ex-h">Example</th><th class="where-h">Breaks between</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
+          <tbody id="ex-rows"></tbody>
+        </table>
+        <div class="app-foot"><span>One real example per type, from the gold table.</span>
+          <span>Money gap <strong>₹2,99,770.20</strong>&nbsp;&nbsp; Records gap <strong>₹3,00,805.00</strong></span></div>
+      </div>
+      <div id="panel-ok" hidden><p class="matched-note">471 payments have an invoice with the same amount, a settlement, and the agreed fee. Nothing to do.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="proof-h">
+    <div class="proof">
+      <div>
+        <h2 id="proof-h">Checked against an answer key the rules never saw</h2>
+        <p class="score">37 of 37</p>
+        <p class="score-note">planted mistakes found, with 0 false alarms in 508 payments. Measured 26 Dec 2026 in Databricks. The mistakes were planted on purpose in synthetic data, so this proves the pipeline end to end, not accuracy on a real shop.</p>
+      </div>
+      <table>
+        <thead><tr><th>Type</th><th>Planted</th><th>Found</th><th>Missed</th><th>False alarms</th></tr></thead>
+        <tbody id="score-rows"></tbody>
+        <tfoot><tr><td>Total</td><td>37</td><td>37</td><td>0</td><td>0</td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="runs-h">
+    <h2 id="runs-h">When the bank's API fails, nothing goes missing</h2>
+    <p class="sub">Both clients fetched the same 500 settlements from a test bank that fails on purpose: expired tokens, rate limits, server errors and timeouts. Each box is one run, filled by the share of rows that came back.</p>
+    <div class="runs" id="runs"></div>
+  </section>
+
+  <section aria-labelledby="build-h">
+    <h2 id="build-h">How it's built</h2>
+    <div class="build">
+      <div class="stage"><h3>Collect</h3><p>An API client that retries, backs off and refreshes its own tokens.</p>
+        <ul><li>Python</li><li>httpx</li><li>OAuth2</li><li>Zoho Books API</li><li>Razorpay API</li></ul></div>
+      <div class="stage"><h3>Match</h3><p>Raw, clean and matched layers, so any result can be traced back to its source row.</p>
+        <ul><li>Databricks</li><li>PySpark</li><li>Delta Lake</li></ul></div>
+      <div class="stage"><h3>Ship</h3><p>Tested on every change and served from a container.</p>
+        <ul><li>FastAPI</li><li>pytest</li><li>ruff</li><li>Docker</li><li>Render</li></ul></div>
+    </div>
+  </section>
+
+  <p class="limits">The shop, Torque &amp; Thread, is fictional and all data is synthetic. Invoices come from Zoho Books and a shop file; payments and settlements come from ChaosBank, a test API written for this project. An agent that explains each mismatch and drafts a fix for approval is planned next.</p>
+
+  <footer>
+    <span>Built by Nitish T</span>
+    <nav><a href="https://github.com/nitishht">GitHub</a><a href="#">LinkedIn</a></nav>
+  </footer>
+</div>
+
+<script>
+// Measured values (results/*.json). In the app these are filled from the results files.
+const TYPES = [
+  {id:"amount",    name:"Amount mismatch",     n:6, value:"₹25,327.90",   group:"money",   side:"L", kind:"disagree",
+   why:"Customer paid less than the invoice.", inv:"INV-000065", pay:"pay_r3LgEbCWxVwI8U", eg:"₹1,198.40 short"},
+  {id:"duplicate", name:"Duplicate payment",   n:6, value:"₹1,41,860.00", group:"money",   side:"L", kind:"gap",
+   why:"Same invoice paid twice; the books show one.", inv:"INV-000069", pay:"pay_Plc8Aft8WQYiZ9", eg:"₹18,990.00 paid again"},
+  {id:"fee",       name:"Fee mismatch",        n:6, value:"₹1,242.30",    group:"money",   side:"R", kind:"disagree",
+   why:"Bank took more than the agreed 2% fee.", inv:"INV-000047", pay:"pay_jMAzpRyquwFNqg", eg:"₹69.80 extra fee"},
+  {id:"missing",   name:"Missing settlement",  n:8, value:"₹1,31,340.00", group:"money",   side:"R", kind:"gap",
+   why:"Payment captured, never reached the bank.", inv:"INV-000033", pay:"pay_VTFfg1pXDNlKN0", eg:"₹15,490.00 not settled"},
+  {id:"noinv",     name:"Paid, no invoice",    n:5, value:"₹1,46,520.00", group:"records", side:"L", kind:"gap",
+   why:"Money arrived for an invoice the books don't have.", inv:"INV-000002", pay:"pay_AdQrqEoMJJlEuz", eg:"₹21,470.00 unbilled"},
+  {id:"refund",    name:"Refund not in books", n:6, value:"₹1,54,285.00", group:"records", side:"L", kind:"disagree",
+   why:"Refund went out; the books never recorded it.", inv:"INV-000004", pay:"pay_YnNot1U6Lvs0YE", eg:"₹9,450.00 refunded"},
+];
+const RUNS = {ours:[500,500,500,500,500,500,500,500,500,500], simple:[100,0,200,450,50,200,500,50,500,100], rows:500};
+
+// ---- exceptions table (also the filter) ----
+const rows = document.getElementById("ex-rows");
+TYPES.forEach(t => {
+  const tr = document.createElement("tr"); tr.dataset.type = t.id; tr.style.setProperty("--c", `var(--${t.id})`);
+  tr.tabIndex = 0; tr.setAttribute("aria-selected", "false");
+  tr.innerHTML = `<td><div class="reason"><i aria-hidden="true"></i><div><b>${t.name}</b><span>${t.why}</span></div></div></td>
+    <td class="ids"><code>${t.inv}</code><code>${t.pay}</code></td>
+    <td class="where">${t.side === "L" ? "Books and Razorpay" : "Razorpay and bank"}</td>
+    <td class="num">${t.n}</td><td class="num"><b>${t.value}</b></td>`;
+  const go = () => select(tr.getAttribute("aria-selected") === "true" ? null : t.id);
+  tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+  rows.appendChild(tr);
+});
+const tabR = document.getElementById("tab-review"), tabO = document.getElementById("tab-ok");
+[tabR, tabO].forEach(b => b.onclick = () => {
+  const ok = b === tabO; tabO.setAttribute("aria-selected", ok); tabR.setAttribute("aria-selected", !ok);
+  document.getElementById("panel-ok").hidden = !ok; document.getElementById("panel-review").hidden = ok;
+});
+
+function select(id) {
+  document.querySelectorAll("#ex-rows tr").forEach(r => r.setAttribute("aria-selected", String(r.dataset.type === id)));
+}
+
+// ---- score rows ----
+document.getElementById("score-rows").innerHTML = TYPES.map(t =>
+  `<tr><td>${t.name}</td><td>${t.n}</td><td>${t.n}</td><td>0</td><td>0</td></tr>`).join("");
+
+// ---- runs ----
+const runs = document.getElementById("runs");
+for (const [key, label] of [["ours","ReconPilot client"],["simple","Simple client"]]) {
+  const kept = RUNS[key].reduce((a,b) => a + b, 0) / (RUNS.rows * RUNS[key].length) * 100;
+  const cells = RUNS[key].map((v, i) => `<div class="cell ${v < RUNS.rows ? "partial" : ""}" title="Run ${i+1}: ${v} of ${RUNS.rows} rows"><b style="height:${v / RUNS.rows * 100}%"></b></div>`).join("");
+  runs.insertAdjacentHTML("beforeend", `<span class="label">${label}</span><div class="cells" role="img" aria-label="${label}: ${RUNS[key].join(", ")} rows of ${RUNS.rows} across 10 runs">${cells}</div><span class="pct">${kept.toFixed(1)}%</span>`);
+}
+runs.insertAdjacentHTML("beforeend", `<p class="runs-note">Complete runs: ReconPilot 10 of 10, simple client 2 of 10. Fault rates: expired token 5%, rate limit 10%, server error 10%, timeout 5%. Measured 23 Dec 2026.</p>`);
+</script>
+</body>
+</html>
