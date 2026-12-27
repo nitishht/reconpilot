@@ -1,5 +1,7 @@
 # ReconPilot
 
+[![CI](https://github.com/nitishht/reconpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nitishht/reconpilot/actions/workflows/ci.yml)
+
 **Finds the payments that don't match between a shop's invoices, its payment gateway and its bank, and shows how much money each one involves.**
 
 **[See the live results](https://reconpilot-v8yn.onrender.com)** (free hosting, so the first load can take up to a minute)
