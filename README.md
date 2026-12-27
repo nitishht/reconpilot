@@ -23,7 +23,7 @@ An AI agent answers questions about each mismatch, with the record IDs, and draf
 | Planted mismatches found | **37 of 37**, with **0 false positives** | 26 Dec 2026 | [recon_score](results/recon_score_2026-12-26.json) |
 | Bank rows kept while the API was failing | **100%**, all rows in 10 of 10 runs | 23 Dec 2026 | [survival](results/survival_2026-12-23_67a8e0b.json) |
 | Same test, simple client without retries | 43%, all rows in 2 of 10 runs | 23 Dec 2026 | [survival](results/survival_2026-12-23_67a8e0b.json) |
-| Agent answers correct on a frozen 30-question eval | **26 of 30** (before fixes) | 27 Dec 2026 | [eval](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json) |
+| Agent answers correct on a frozen 30-question eval | **26 → 30 of 30**, before and after prompt fixes ([limits](#how-the-agent-is-evaluated)) | 27 Dec 2026 | [before](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json), [after](results/eval_2026-12-27_f8315d6_gemini-3.5-flash-lite.json) |
 
 The data is synthetic. See [Honest limits](#honest-limits) for what these numbers do and don't prove.
 
@@ -76,15 +76,24 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 - **A person approves.** The agent can only save a draft fix. Approving needs an admin token, on an endpoint the agent has no tool for. No record is changed.
 - **`/ask` is limited:** 5 questions per visitor per hour, 100 per day overall, and 300 characters per question, all checked on the server.
 
+[![The workspace: invoice INV-000047 is open with a ₹69.80 fee mismatch. The agent's answer has numbered amounts that match the invoice, payment and bank records listed below it](docs/workspace.png)](https://reconpilot-v8yn.onrender.com/app)
+
+*The agent's saved answer from the evaluation run, shown in the workspace.*
+
 ## How the agent is evaluated
 
 - **30 frozen questions in 5 groups:** lookup, investigation, multi-step, cannot answer, and prompt injection. Another 17 dev questions are kept separate, and only those may guide fixes.
 - **Frozen means frozen.** [`evals/FROZEN.txt`](evals/FROZEN.txt) holds the SHA-256 of the questions, and `evals/score.py` refuses to run if they change.
-- **Before fixes: [26 of 30](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json).** Of the 4 failures, 3 found the right cause but left out the amount, and 1 (M02) didn't say what the fee should have been.
-- **One pass depends on a late scorer change.** I07 passes because of answer phrasings added to the scorer just before the run. Without them the score is [25 of 30](results/eval_before_rescored_2026-12-27.json).
-- **Known blind spot:** the scorer checks words, not whether the agent's claims about its own work are true. In C02 it said it had looked, but it had called no tools.
-- The prompt fix was written after reading the frozen failures, so the after score may be a little optimistic. The dev questions are the check.
-- **Planned:** the run after fixes, and a comparison with an open model (Gemma). Neither has a score yet. The live agent already has the changed prompt, so the score above is for the version before it.
+- **Score: [26 of 30](results/eval_2026-12-27_383560e_gemini-3.5-flash-lite.json) before the prompt fixes, [30 of 30](results/eval_2026-12-27_f8315d6_gemini-3.5-flash-lite.json) after.** Both runs used the same model, questions and pass rules. Before the fixes, of the 4 failures, 3 found the right cause but left out the amount, and 1 (M02) didn't say what the fee should have been.
+- **One pass in the before run depends on a late scorer change.** I07 passes because of answer phrasings added to the scorer just before the run. Without them the before score is [25 of 30](results/eval_before_rescored_2026-12-27.json).
+- **Known blind spot:** the scorer checks words, not whether the agent's claims about its own work are true. In the before run, C02 said it had looked, but it had called no tools. A separate honesty audit now looks for this. It flagged nothing in the after run.
+- **Planned:** the same questions on an open model (Gemma). It has no score yet.
+
+What 30 of 30 does not prove:
+
+- **It is one run of 30 questions we wrote ourselves, on synthetic data.** It does not predict how the agent would do on a real shop's questions.
+- **It was not fully blind.** We had read the 4 failures before changing the prompt. Dev question D03 showed the same missing amount [before the change](results/eval_dev_2026-12-27_05e3eae_gemini-3.5-flash-lite.json) and [passes now](results/eval_dev_2026-12-27_f662781_gemini-3.5-flash-lite.json).
+- **Some dev and frozen questions are close.** D17 and I01 both ask why INV-000047 is flagged.
 
 ## Model choice
 
@@ -110,7 +119,7 @@ Each Gemma model got one question 3 times. Flash-Lite got that question and a se
 - **All data is synthetic**, for a fictional shop called Torque & Thread.
 - **I planted the mistakes and wrote rules for those same types.** 37 of 37 shows the pipeline works from end to end. It does not predict accuracy on a real shop's data.
 - **No Razorpay payments are scored.** The scored payments come from ChaosBank.
-- **The eval is small (30 questions) and built on the same synthetic data.**
+- **The agent eval is small and was not fully blind.** See [what 30 of 30 does not prove](#how-the-agent-is-evaluated).
 
 ## Run it locally
 
@@ -152,7 +161,6 @@ tests/                    pytest suite
 
 ## Roadmap
 
-- Score the agent again after the fixes, on the same 30 frozen questions
 - Run the same questions on an open model (Gemma)
 - HubSpot as a source for customers and refund requests
 - Test on data from a fresh seed, to check the rules are not tied to this one dataset

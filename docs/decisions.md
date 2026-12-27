@@ -9,4 +9,7 @@
 ## Sun 27 Dec 2026
 - New design for `/` and `/app`. Python builds every amount and status from the records, and the browser only shows them, so the page never does sums.
 - Choosing a payment never calls the agent, because each visitor has only 5 questions an hour. A test in a real browser opens all 37 and checks this.
-- The home page reads the score from `EVAL_FILE` in `web/home.py`. Pointing it at a new file also changes "before fixes" to "after fixes".
+- The home page reads the after score from `EVAL_FILE` and the before score from `BEFORE_FILE`, both in `web/home.py`.
+- After score: 30 of 30 (`f8315d6`), up from 26 of 30 (`383560e`). We ran the frozen questions once after the fixes and did not rerun them. The practice run just before it passed 17 of 17.
+- We show the limits beside the score, because it was not fully blind: we had read the 4 failures before changing the prompt, and some practice and frozen questions are close (D17 and I01).
+- The two 429 stops were probably the per-minute limit, because our pacer starts from zero in each new run. We now wait over a minute between runs, and the log names the quota that was hit.

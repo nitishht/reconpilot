@@ -22,8 +22,7 @@ SURVIVAL_FILE = "survival_2026-12-23_67a8e0b.json"
 RECON_FILE = "recon_score_2026-12-26.json"
 FINDINGS_FILE = "recon_findings_2026-12-26.json"
 BEFORE_FILE = "eval_2026-12-27_383560e_gemini-3.5-flash-lite.json"
-# To show the score after the fixes, point this at the new file. Nothing else has to change.
-EVAL_FILE = BEFORE_FILE
+EVAL_FILE = "eval_2026-12-27_f8315d6_gemini-3.5-flash-lite.json"  # the same questions, after fixes
 RESULTS_URL = "https://github.com/nitishht/reconpilot/blob/main/results"
 
 EXAMPLE_KIND = "fee_mismatch"  # the payment the page opens up, and the eval question about it
@@ -44,6 +43,7 @@ def load_results(results_dir: Path) -> dict[str, Row]:
         "recon_score": RECON_FILE,
         "recon_findings": FINDINGS_FILE,
         "agent_eval": EVAL_FILE,
+        "agent_eval_before": BEFORE_FILE,
     }
     return {
         key: json.loads((results_dir / name).read_text(encoding="utf-8"))
@@ -129,6 +129,12 @@ def eval_rows(agent_eval: Row) -> str:
     return "\n".join(rows)
 
 
+def block_note(total: Row) -> str:
+    """Say what the blocks mean, also when no question failed."""
+    failed = total["questions"] - total["passed"]
+    return "Outlined blocks failed." if failed else "None failed, so none is outlined."
+
+
 def run_rows(survival: Row) -> str:
     """One box per test run, filled by the share of rows that client kept."""
     total = survival["total_rows"]
@@ -187,6 +193,7 @@ def fault_text(faults: Row) -> str:
 def render_home(results: dict[str, Row]) -> str:
     survival, recon = results["survival"], results["recon_score"]
     findings, agent_eval = results["recon_findings"], results["agent_eval"]
+    before = results["agent_eval_before"]["total"]
     checked, flagged = findings["rows_checked"]["payments"], findings["payments_flagged"]
     payments = flagged_payments()
     number = findings["by_type"][EXAMPLE_KIND]["example"]["payment_id"]
@@ -225,8 +232,11 @@ def render_home(results: dict[str, Row]) -> str:
         "eval_passed": agent_eval["total"]["passed"],
         "eval_questions": agent_eval["total"]["questions"],
         "eval_date": nice_date(agent_eval["date"]),
-        "eval_stage": "before fixes" if EVAL_FILE == BEFORE_FILE else "after fixes",
         "eval_url": f"{RESULTS_URL}/{EVAL_FILE}",
+        "block_note": block_note(agent_eval["total"]),
+        "before_passed": before["passed"],
+        "before_failed": before["questions"] - before["passed"],
+        "before_url": f"{RESULTS_URL}/{BEFORE_FILE}",
         "tool_count": len(TOOLS),
         "max_steps": MAX_STEPS,
     }

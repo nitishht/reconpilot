@@ -81,7 +81,9 @@ tfoot td{font-weight:700}
 .rows-kept{grid-column:2;grid-row:1/3}
 .result{display:block;width:fit-content;font-size:88px;white-space:nowrap}
 a.result{text-decoration-thickness:4px;text-underline-offset:.12em}
-.result + p{margin:16px 0 22px;max-width:480px}
+.scores{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:28px}
+.earlier{padding:10px 0;font-size:22px;font-weight:600}
+.result + p,.scores + p{margin:16px 0 22px;max-width:480px}
 .dark th,.dark td{border-color:#5B4A42}
 .dark details{border-color:#5B4A42}
 .dark .bad{background:#FF6A3D;color:var(--ink);font-weight:700;padding-left:8px}

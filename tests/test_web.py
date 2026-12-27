@@ -3,7 +3,6 @@ import json
 import re
 from pathlib import Path
 
-import pytest
 import yaml
 from fastapi.testclient import TestClient
 
@@ -11,7 +10,7 @@ from reconpilot.matching import VALUE_RULES
 from reconpilot.money import rupees
 from reconpilot.web import home
 from reconpilot.web.app import RESULTS_DIR, WEB_DIR, app, create_app
-from reconpilot.web.home import EVAL_FILE, FINDINGS_FILE, RECON_FILE, SURVIVAL_FILE
+from reconpilot.web.home import BEFORE_FILE, EVAL_FILE, FINDINGS_FILE, RECON_FILE, SURVIVAL_FILE
 from reconpilot.web.payments import flagged_payments
 from reconpilot.web.treemap import Box, split
 
@@ -31,8 +30,9 @@ def create_page(folder: Path, survival: dict, recon: dict, findings: dict) -> st
     """Write changed results to a folder and return the page made from them."""
     for name, data in [(SURVIVAL_FILE, survival), (RECON_FILE, recon), (FINDINGS_FILE, findings)]:
         (folder / name).write_text(json.dumps(data), encoding="utf-8")
-    if not (folder / EVAL_FILE).exists():
-        (folder / EVAL_FILE).write_text(json.dumps(read(EVAL_FILE)), encoding="utf-8")
+    for name in (EVAL_FILE, BEFORE_FILE):
+        if not (folder / name).exists():
+            (folder / name).write_text(json.dumps(read(name)), encoding="utf-8")
     return TestClient(create_app(folder)).get("/").text
 
 
@@ -50,6 +50,7 @@ def test_api_returns_the_files_unchanged() -> None:
         "recon_score": read(RECON_FILE),
         "recon_findings": read(FINDINGS_FILE),
         "agent_eval": read(EVAL_FILE),
+        "agent_eval_before": read(BEFORE_FILE),
     }
 
 
@@ -119,7 +120,7 @@ def test_score_total_is_the_sum_of_the_types() -> None:
 
 
 def test_eval_score_comes_from_its_file_and_links_to_it(tmp_path: Path) -> None:
-    assert f'results/{EVAL_FILE}">26 of 30</a>' in client.get("/").text
+    assert f'results/{EVAL_FILE}">30 of 30</a>' in client.get("/").text
     changed = {**read(EVAL_FILE), "total": {"passed": 7, "questions": 9}, "date": "2027-01-02"}
     (tmp_path / EVAL_FILE).write_text(json.dumps(changed), encoding="utf-8")
     page = create_page(tmp_path, read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE))
@@ -183,15 +184,19 @@ def test_eval_blocks_show_which_questions_failed() -> None:
     assert page.count('class="failed"') == sum(not q["passed"] for q in questions)
 
 
-def test_after_score_is_only_a_change_of_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    assert "frozen test, before fixes" in client.get("/").text
-    monkeypatch.setattr(home, "EVAL_FILE", "eval_after.json")
-    (tmp_path / "eval_after.json").write_text(json.dumps(read(EVAL_FILE)), encoding="utf-8")
-    page = create_page(tmp_path, read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE))
-    assert "frozen test, after fixes" in page
-    assert "results/eval_after.json" in page
+def test_home_shows_the_score_before_the_fixes_and_the_limits() -> None:
+    page = client.get("/").text
+    assert f'results/{BEFORE_FILE}">26 before fixes</a>' in page
+    text = visible(page)
+    assert "one run of 30 questions we wrote ourselves, on synthetic data" in text
+    assert "not fully blind: we had read the 4 earlier failures" in text
+
+
+def test_block_note_fits_the_score() -> None:
+    assert "None failed, so none is outlined." in client.get("/").text
+    assert home.block_note({"passed": 26, "questions": 30}) == "Outlined blocks failed."
+    before = home.eval_rows(read(BEFORE_FILE))
+    assert before.count('class="failed"') == 4
 
 
 def test_example_question_and_answer_are_the_ones_from_the_eval() -> None:

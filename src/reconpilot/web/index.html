@@ -86,9 +86,10 @@ $score_rows
       </details>
     </div>
     <div class="agent-score">
-      <a class="wide-type result" href="$eval_url">$eval_passed of $eval_questions</a>
-      <p>agent answers right on a frozen test, $eval_stage. One block is one question. Outlined blocks failed.</p>
+      <div class="scores"><a class="wide-type result" href="$eval_url">$eval_passed of $eval_questions</a><a class="earlier" href="$before_url">$before_passed before fixes</a></div>
+      <p>agent answers right on a frozen test, after fixes. One block is one question. $block_note</p>
 $eval_rows
+      <p class="quiet">This is one run of $eval_questions questions we wrote ourselves, on synthetic data. It was not fully blind: we had read the $before_failed earlier failures before changing the prompt.</p>
     </div>
     <div class="rows-kept">
       <div class="wide-type result">$ours_kept%</div>
