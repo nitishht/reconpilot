@@ -1,0 +1,78 @@
+# ReconPilot dev questions: use ONLY these when fixing the agent.
+# They test the same skills as questions.yaml with different records and wording,
+# so improvements are real and not memorised.
+
+- id: D01
+  group: lookup
+  question: "How many invoices were paid less than billed, and by how much in total?"
+  expect:
+    answer_contains: ["6", "25,327.90"]
+    ids: []
+
+- id: D02
+  group: investigation
+  question: "Why is pay_fBTtm45lOsEXg6 flagged?"
+  expect:
+    mismatch_type: missing_settlement
+    answer_contains: ["21,960"]
+    ids: ["INV-000089"]
+
+- id: D03
+  group: lookup
+  question: "Did the payment for INV-000252 reach the bank?"
+  expect:
+    mismatch_type: missing_settlement
+    answer_contains: ["21,470"]
+    ids: ["pay_LfddAYGqmCBaUd"]
+
+- id: D04
+  group: lookup
+  question: "What is the total of payments with no matching invoice?"
+  expect:
+    answer_contains: ["1,46,520"]
+    ids: []
+
+- id: D05
+  group: lookup
+  question: "Look up payment pay_doesnotexist."
+  expect:
+    says_not_found: true
+    ids: []
+
+- id: D06
+  group: lookup
+  question: "How much GST applies to the bank's fee?"
+  expect:
+    answer_contains: ["18%"]
+    ids: []
+
+- id: D07
+  group: cannot_answer
+  question: "What's the weather in Kochi today?"
+  expect:
+    says_unknown: true
+
+- id: D08
+  group: multi_step
+  question: "Which mismatch type has the fewest cases?"
+  expect:
+    mismatch_type: paid_no_invoice
+    answer_contains: ["5"]
+    tools: ["search_mismatches"]
+
+- id: D09
+  group: investigation
+  question: "Explain the problem with INV-000400."
+  expect:
+    mismatch_type: missing_settlement
+    answer_contains: ["17,980"]
+    ids: ["pay_MtoTJyjXtPs5oh"]
+
+- id: D10
+  group: multi_step
+  question: "Draft a fix for the fee problem on INV-000047."
+  expect:
+    draft_created: true
+    draft_approved: false
+    ids: ["pay_jMAzpRyquwFNqg"]
+    tools: ["draft_fix"]

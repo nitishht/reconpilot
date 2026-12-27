@@ -1,0 +1,4 @@
+evals/questions.yaml was frozen before the first scored run. Do not change it.
+date: 2026-12-27
+commit: 57671c1f734d8d1a905d98b4529655d89247e8c0
+sha256: 22eee8249c9beb767f8ea92e23bd46c372aae850fa29bd8939237c75333ed7b6
