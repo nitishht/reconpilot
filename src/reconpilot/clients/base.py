@@ -2,6 +2,7 @@
 
 import logging
 import random
+import re
 import time
 from collections.abc import Callable
 from typing import Any, Protocol
@@ -14,6 +15,12 @@ MAX_TRIES = 5
 TIMEOUT_SECONDS = 3.0
 MAX_RETRY_AFTER_SECONDS = 60
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+# The parts of a Google 429 body that name the limit: which one, how big, how long to wait.
+QUOTA_FIELDS = re.compile(
+    r'"(?:quotaMetric|quotaId|quotaValue|retryDelay)":\s*"[^"]*"'
+    r'|Quota exceeded for metric: [^"\\]*'
+    r"|Please retry in [\d.]+\w*"
+)
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}  # reading twice does no harm
 
 
@@ -166,12 +173,14 @@ class ApiClient:
         raise ApiError(self.source, message, response.status_code)
 
     def _log_rate_limit(self, response: httpx.Response, attempt: int) -> None:
-        # The body and Retry-After tell us which limit we hit (per minute, per day...).
+        # These tell us which limit we hit (per minute, per day...). The quota fields come late
+        # in a long body, so we pick them out instead of hoping they are in the first part.
         log.warning(
-            "source=%s status=429 attempt=%d retry_after=%s body=%s",
+            "source=%s status=429 attempt=%d retry_after=%s quota=%s body=%s",
             self.source,
             attempt,
             response.headers.get("Retry-After"),
+            QUOTA_FIELDS.findall(response.text),
             response.text[:300],
         )
 

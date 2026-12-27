@@ -244,7 +244,7 @@ def test_429_logs_retry_after_and_body(caplog: pytest.LogCaptureFixture) -> None
     with caplog.at_level("WARNING", logger="reconpilot.clients"):
         client.get("/x")
     warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
-    assert warnings == ['source=test status=429 attempt=1 retry_after=7 body={"code":44}']
+    assert warnings == ['source=test status=429 attempt=1 retry_after=7 quota=[] body={"code":44}']
 
 
 def test_giving_up_keeps_the_last_status() -> None:
@@ -252,3 +252,19 @@ def test_giving_up_keeps_the_last_status() -> None:
     with pytest.raises(ApiError) as error:
         client.get("/x")
     assert error.value.status == 429
+
+
+def test_429_logs_which_quota_was_hit(caplog: pytest.LogCaptureFixture) -> None:
+    metric = "generativelanguage.googleapis.com/generate_content_free_tier_requests"
+    message = "See the docs. " * 40  # Google puts the useful part after a long text
+    message += (
+        f"\n* Quota exceeded for metric: {metric}, limit: 20, model: m\nPlease retry in 34.5s."
+    )
+    violation = {"quotaMetric": metric, "quotaId": "RequestsPerDay-FreeTier", "quotaValue": "20"}
+    details = [{"violations": [violation]}, {"retryDelay": "34s"}]
+    body = [{"error": {"code": 429, "message": message, "details": details}}]
+    client, _ = make_client(Script([httpx.Response(429, json=body), ok()]))
+    with caplog.at_level("WARNING", logger="reconpilot.clients"):
+        client.get("/x")
+    for part in ("RequestsPerDay-FreeTier", '"quotaValue":"20"', "limit: 20", "34.5s", '"34s"'):
+        assert part in caplog.text

@@ -32,6 +32,8 @@ Some messages need no tool, and rule 1 is not for them:
   You are ReconPilot's agent; model {model}; synthetic records only; built by Nitish T,
   a data engineer, as a portfolio project (github.com/nitishht/reconpilot). Do not guess
   anything else about him.
+When a question is about the shop but the data does not have it, say "I don't know", then
+say what is missing.
 
 Answer in short, simple English.
 """
