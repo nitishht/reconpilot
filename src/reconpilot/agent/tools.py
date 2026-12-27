@@ -100,6 +100,8 @@ def draft_fix(mismatch_id: str, action: str, reason: str) -> Row:
     draft = {
         "id": f"draft_{uuid4().hex[:8]}",
         "mismatch_id": known[0]["mismatch_id"],
+        "mismatch_type": known[0]["mismatch_type"],
+        "payment_id": known[0]["payment_id"],
         "action": action,
         "reason": reason,
         "status": "pending",

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReconPilot workspace: exceptions, agent and draft fixes</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="band">
+ <div class="wrap">
+  <header class="top">
+    <span class="mark">ReconPilot</span>
+    <nav aria-label="Main"><a href="/">Case study</a><a href="https://github.com/nitishht/reconpilot">Code</a></nav>
+  </header>
+ </div>
+</div>
+<main class="wrap desk">
+  <h1>$count exceptions to review</h1>
+  <p class="sub">$total_value across Torque &amp; Thread's payments. Pick one and the agent looks up why it was flagged. That uses one of your $asks_per_hour questions an hour.</p>
+  <div class="desk-grid">
+    <section class="app" aria-labelledby="queue-h">
+      <div class="app-bar">
+        <h2 id="queue-h">Exceptions</h2>
+        <label class="filter">Type <select id="queue-filter">$filter_options</select></label>
+      </div>
+      <ul class="queue" id="queue">
+$queue_rows
+      </ul>
+      <div class="app-foot"><span id="queue-summary" role="status">$all_summary</span><span>Highest value first</span></div>
+    </section>
+
+    <div class="desk-side">
+      <section class="app" id="ask-panel" aria-labelledby="ask-h">
+        <div class="app-bar"><h2 id="ask-h">Ask the agent</h2></div>
+        <div class="ask">
+          <div class="suggest" id="ask-suggest">
+            <button type="button">Which payments never reached the bank?</button>
+            <button type="button">Which invoices were paid twice?</button>
+            <button type="button">Draft a fix for INV-000047</button>
+          </div>
+          <form id="ask-form">
+            <label for="ask-input">Your question</label>
+            <div class="ask-row"><input id="ask-input" maxlength="300" required autocomplete="off"><button type="submit">Ask</button></div>
+          </form>
+          <p class="ask-status" id="ask-status" role="status"></p>
+          <div class="ask-result" id="ask-result" hidden>
+            <p id="ask-answer"></p>
+            <h3>What it checked</h3><ul class="ask-steps" id="ask-steps"></ul>
+            <div id="ask-ids-box"><h3>Records used</h3><ul class="ask-ids" id="ask-ids"></ul></div>
+          </div>
+        </div>
+        <div class="app-foot"><span>Answers come from synthetic data. The agent can draft fixes, but only an admin can approve them.</span></div>
+      </section>
+
+      <section class="app" aria-labelledby="drafts-h">
+        <div class="app-bar"><h2 id="drafts-h">Draft fixes</h2></div>
+        <div class="token" id="token-box" hidden>
+          <label for="admin-token">Admin token, needed to approve</label>
+          <input id="admin-token" type="password" autocomplete="off">
+        </div>
+        <p class="draft-status" id="draft-status" role="status"></p>
+        <ul class="drafts" id="drafts"></ul>
+        <div class="app-foot"><span>Approving marks the draft only. No record is changed. Drafts are cleared when the server restarts.</span></div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

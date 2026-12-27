@@ -1,3 +1,4 @@
+import re
 from copy import deepcopy
 
 import pytest
@@ -8,6 +9,8 @@ from reconpilot.agent import tools
 from reconpilot.agent.data import load
 from reconpilot.agent.loop import AgentResult
 from reconpilot.clients.base import ApiError
+from reconpilot.matching import VALUE_RULES
+from reconpilot.money import rupees
 from reconpilot.web import app as web
 from reconpilot.web.security import ASKS_PER_DAY, RateLimit
 
@@ -119,20 +122,57 @@ def test_each_limit_has_its_own_message(monkeypatch: pytest.MonkeyPatch) -> None
     assert "daily question limit" in last_message(everyone)
 
 
-def test_page_has_the_ask_section_below_the_exceptions() -> None:
+def test_case_study_links_to_the_workspace_and_has_no_chat() -> None:
     page = client.get("/").text
-    assert page.index('id="types-h"') < page.index('id="ask-h"') < page.index('id="proof-h"')
-    section = page[page.index('id="ask-h"') : page.index('id="proof-h"')]
-    suggestions = section.split('id="ask-suggest"')[1].split("</div>")[0]
-    assert suggestions.count("<button") == 3
-    assert 'maxlength="300"' in section
-    assert "only an admin can approve them" in section
+    assert page.index('id="types-h"') < page.index('id="try-h"') < page.index('id="proof-h"')
+    assert 'class="cta" href="/app"' in page
+    assert "ask-form" not in page
 
 
-def test_page_never_inserts_raw_html() -> None:
-    page = client.get("/").text
+def test_workspace_lists_every_exception_highest_value_first() -> None:
+    response = client.get("/app")
+    assert response.status_code == 200
+    page = response.text
+    mismatches = load().mismatches
+    assert page.count('class="q-row ') == len(mismatches) == 37
+    assert all(m["payment_id"] in page for m in mismatches)
+    values = [rupees(v) for v in sorted((m["value_paise"] for m in mismatches), reverse=True)]
+    assert re.findall(r"<strong>(.*?)</strong>", page) == values
+
+
+def test_workspace_filter_has_each_type_with_its_total() -> None:
+    page = client.get("/app").text
+    for kind in VALUE_RULES:
+        found = tools.search_mismatches(type=kind)
+        total = rupees(found["total_value_paise"])
+        summary = f'value="{kind}" data-summary="{found["count"]} shown, {total}"'
+        assert summary in page
+
+
+def test_workspace_asks_by_payment_when_there_is_no_invoice() -> None:
+    page = client.get("/app").text
+    ids = re.findall(r'data-id="(.*?)"', page)
+    for m in load().mismatches:
+        no_invoice = m["mismatch_type"] == "paid_no_invoice"
+        assert m["payment_id" if no_invoice else "invoice_number"] in ids
+    assert all("error" not in tools.get_record(id) for id in ids)
+
+
+def test_workspace_has_the_agent_panel_and_a_hidden_token_field() -> None:
+    page = client.get("/app").text
+    assert 'id="ask-input" maxlength="300"' in page
+    assert "only an admin can approve them" in page
+    assert '<input id="admin-token" type="password" autocomplete="off">' in page
+
+
+def test_pages_never_insert_raw_html_or_store_the_token() -> None:
+    script = client.get("/static/app.js")
+    assert script.status_code == 200
+    code = client.get("/").text + client.get("/app").text + script.text
     for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
-        assert unsafe not in page
+        assert unsafe not in code
+    for storage in ("localStorage", "sessionStorage", "document.cookie", "console."):
+        assert storage not in code
 
 
 def test_the_limit_ends_after_an_hour() -> None:

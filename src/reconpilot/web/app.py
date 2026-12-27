@@ -1,6 +1,6 @@
-"""Public results page and the agent's endpoints.
+"""The case study at /, the accountant's workspace at /app, and the agent's endpoints.
 
-Every number on the page is read from the files in results/.
+Every number on the case study is read from the files in results/.
 
 Run locally:  uvicorn reconpilot.web.app:app --reload --env-file .env
 """
@@ -15,8 +15,10 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from reconpilot.agent.data import load
 from reconpilot.agent.llm import is_configured
 from reconpilot.agent.loop import run_agent
 from reconpilot.agent.tools import DRAFTS
@@ -35,7 +37,9 @@ from reconpilot.web.security import (
 Row = dict[str, Any]
 
 RESULTS_DIR = Path(__file__).resolve().parents[3] / "results"
-PAGE = Path(__file__).with_name("index.html")
+WEB_DIR = Path(__file__).parent
+PAGE = WEB_DIR / "index.html"
+WORKSPACE_PAGE = WEB_DIR / "app.html"
 SURVIVAL_FILE = "survival_2026-12-23_67a8e0b.json"
 RECON_FILE = "recon_score_2026-12-26.json"
 FINDINGS_FILE = "recon_findings_2026-12-26.json"
@@ -204,10 +208,52 @@ def render_page(results: dict[str, Row]) -> str:
     )
 
 
+def queue_row(m: Row) -> str:
+    """One exception. A click asks the agent about its invoice, or its payment if it has none."""
+    ask_id = m["payment_id"] if m["mismatch_type"] == "paid_no_invoice" else m["invoice_number"]
+    return (
+        f'<li><button type="button" class="q-row {m["mismatch_type"]}" data-id="{escape(ask_id)}">'
+        f'<i aria-hidden="true"></i><b>{TYPE_TEXT[m["mismatch_type"]][0]}</b>'
+        f"<strong>{rupees(m['value_paise'])}</strong><span>{escape(m['detail'])}</span>"
+        f"<span><code>{escape(m['invoice_number'])}</code> &nbsp;<code>{escape(m['payment_id'])}"
+        f"</code> &nbsp;{nice_date(m['date'])}</span></button></li>"
+    )
+
+
+def queue_summary(mismatches: list[Row]) -> str:
+    return f"{len(mismatches)} shown, {rupees(sum(m['value_paise'] for m in mismatches))}"
+
+
+def filter_options(mismatches: list[Row]) -> str:
+    """The total for each type is worked out here, so the page never adds up money."""
+    options = [("", "All types", mismatches)]
+    for kind, text in TYPE_TEXT.items():
+        options.append((kind, text[0], [m for m in mismatches if m["mismatch_type"] == kind]))
+    return "".join(
+        f'<option value="{kind}" data-summary="{queue_summary(found)}">{name} ({len(found)})'
+        "</option>"
+        for kind, name, found in options
+    )
+
+
+def render_workspace(mismatches: list[Row]) -> str:
+    by_value = sorted(mismatches, key=lambda m: -m["value_paise"])
+    return Template(WORKSPACE_PAGE.read_text(encoding="utf-8")).substitute(
+        count=len(mismatches),
+        total_value=rupees(sum(m["value_paise"] for m in mismatches)),
+        asks_per_hour=ASKS_PER_HOUR,
+        filter_options=filter_options(mismatches),
+        queue_rows="\n".join(queue_row(m) for m in by_value),
+        all_summary=queue_summary(mismatches),
+    )
+
+
 def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     results = load_results(results_dir)  # a missing file stops the app at start, not later
     page = render_page(results)
-    app = FastAPI(title="ReconPilot results")
+    workspace_page = render_workspace(load().mismatches)
+    app = FastAPI(title="ReconPilot")
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"))
     visitor_limit = RateLimit(
         ASKS_PER_HOUR,
         HOUR,
@@ -220,6 +266,10 @@ def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
         return page
+
+    @app.get("/app", response_class=HTMLResponse)
+    def workspace() -> str:
+        return workspace_page
 
     @app.get("/health")
     def health() -> dict[str, str]:

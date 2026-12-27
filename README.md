@@ -93,7 +93,7 @@ pytest
 uvicorn reconpilot.web.app:app --reload
 ```
 
-Then open http://127.0.0.1:8000.
+Then open http://127.0.0.1:8000 for the case study, or http://127.0.0.1:8000/app for the workspace.
 
 To ask the agent a question, copy `.env.example` to `.env`, fill in `LLM_API_KEY` with a Gemini API key, and run:
 
@@ -107,7 +107,7 @@ python -m scripts.ask "Which payments never reached the bank?"
 src/reconpilot/clients/   API client: retries, auth, pagination, one wrapper per API
 src/reconpilot/agent/     agent: hand-written tool loop, 5 tools, guardrails
 src/reconpilot/matching.py  the gold matching rules in plain Python
-src/reconpilot/web/       FastAPI results page and agent endpoints
+src/reconpilot/web/       FastAPI app: case study at /, accountant's workspace at /app, agent endpoints
 chaosbank/                fake bank API that fails on purpose
 Databricks/               bronze, silver, gold and score notebooks
 seed/                     data generator with planted mistakes, and the answer key

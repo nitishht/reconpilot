@@ -8,172 +8,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/800.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
-<style>
-:root{color-scheme:light dark}
-:root{
-  --paper:#EDEFF2; --sheet:#F7F8FA; --ink:#172036; --ink-2:#4A5368; --rule:#C9CED8; --thread:#AEB5C3;
-  --amount:#C2410C; --duplicate:#1D4ED8; --fee:#A21CAF; --missing:#B45309; --noinv:#0F766E; --refund:#BE123C;
-  --navy:#121A2E; --navy-2:#1B2540; --good:#34D399;
-  --sans:"Schibsted Grotesk",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
-}
-@media (prefers-color-scheme:dark){
-  :root{--paper:#111726;--sheet:#182033;--ink:#E7EAF1;--ink-2:#A4ACBE;--rule:#2C364D;--thread:#3B4660;
-  --amount:#FB923C;--duplicate:#7AA2FF;--fee:#E879F9;--missing:#FBBF24;--noinv:#2DD4BF;--refund:#FB7185}
-}
-*{box-sizing:border-box}
-html{background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--sans)}
-td:not(:first-child),.pct{font-variant-numeric:tabular-nums}
-body{margin:0}
-a{color:inherit;text-underline-offset:3px}
-a:focus-visible,button:focus-visible{outline:2px solid var(--duplicate);outline-offset:3px;border-radius:4px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
-code{font:400 .86em var(--mono)}
-
-
-/* navy band */
-.band{background:var(--navy);color:#EEF1F7}
-.band a{color:#EEF1F7}
-.band .lede{color:#B4BDD0}
-.band .hero{padding:44px 0 64px}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:44px 0 0}
-.kpi{background:var(--navy-2);border:1px solid #2A3550;border-radius:10px;padding:20px 22px;margin:0}
-.kpi dt{font-size:14.5px;color:#B4BDD0}
-.kpi dd{margin:0}
-.kpi .big{font-weight:800;font-size:clamp(30px,3.6vw,42px);letter-spacing:-.02em;line-height:1.15;margin:8px 0 6px;color:var(--good)}
-.kpi:nth-child(2) .big{color:#EEF1F7}
-.kpi .cap{font-size:14px;color:#94A0B8;line-height:1.45}
-@media (max-width:820px){ .kpis{grid-template-columns:1fr} }
-
-/* top bar */
-.top{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0}
-.mark{font-weight:800;font-size:19px;letter-spacing:-.01em}
-.top nav{display:flex;gap:22px;font-size:15px}
-
-/* hero */
-.hero{padding:44px 0 20px}
-h1{font-weight:800;font-size:clamp(38px,6.2vw,76px);line-height:.98;letter-spacing:-.035em;margin:0;max-width:15ch}
-.lede{max-width:58ch;color:var(--ink-2);margin:22px 0 0;font-size:18px}
-
-/* sections */
-section{padding:72px 0 0}
-h2{font-weight:800;font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;max-width:22ch}
-.sub{color:var(--ink-2);max-width:60ch;margin:0 0 26px}
-/* exceptions app window */
-.app{border:1px solid var(--rule);border-radius:10px;background:var(--sheet);overflow:hidden;box-shadow:0 1px 0 var(--rule),0 18px 40px -24px rgba(23,32,54,.35)}
-.app-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
-.app-bar .t{font-weight:800}
-.tabs{display:flex;gap:4px;background:var(--paper);padding:3px;border-radius:7px}
-.tab{all:unset;cursor:pointer;padding:6px 12px;border-radius:5px;font-size:14px;color:var(--ink-2)}
-.tab[aria-selected="true"]{background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(23,32,54,.12)}
-.tab b{font-variant-numeric:tabular-nums;margin-left:6px}
-.ex{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:normal}
-.ex .num{font-variant-numeric:tabular-nums}
-.ex th{font-weight:600;color:var(--ink-2);text-align:left;padding:10px 18px;border-bottom:1px solid var(--rule);background:var(--paper)}
-.ex td{padding:13px 18px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-.ex td.num,.ex th.num{text-align:right}
-.ex tr{cursor:default}
-.ex tbody tr:hover td{background:color-mix(in srgb,var(--c) 7%,transparent)}
-.ex tr[aria-selected="true"] td{background:color-mix(in srgb,var(--c) 11%,transparent)}
-.reason{display:flex;gap:10px;align-items:baseline}
-.reason i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);transform:translateY(-1px)}
-.reason b{display:block;font-weight:600}
-.reason span{color:var(--ink-2);font-size:13.5px}
-.ids code{display:block;color:var(--ink-2)}
-.ids code:first-child{color:var(--ink)}
-.where{color:var(--ink-2);white-space:nowrap}
-.app-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;padding:14px 18px;font-size:14px;color:var(--ink-2)}
-.app-foot strong{color:var(--ink)}
-.matched-note{padding:28px 18px;color:var(--ink-2)}
-@media (max-width:820px){ .ex .where,.ex th.where-h,.ex .ids,.ex th.ex-h{display:none} .ex td,.ex th{padding:11px 12px} .app{margin:0 -8px} }
-
-/* ask the agent */
-.ask{padding:18px}
-.ask button{font:600 15px/1.35 var(--sans);cursor:pointer;border-radius:7px}
-.ask button:disabled{opacity:.55;cursor:default}
-.suggest{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.suggest button{font-weight:400;padding:9px 14px;text-align:left;color:var(--ink);background:var(--paper);border:1px solid var(--rule)}
-.suggest button:hover:enabled{border-color:var(--ink-2)}
-.ask label{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
-.ask-row{display:flex;gap:10px}
-.ask-row input{flex:1;min-width:0;padding:11px 14px;font:400 16px/1.4 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--ink-2);border-radius:7px}
-.ask-row input:focus-visible{outline:2px solid var(--duplicate);outline-offset:1px}
-.ask-row button{padding:11px 24px;border:0;color:var(--sheet);background:var(--ink)}
-.ask-status{margin:16px 0 0;color:var(--ink-2)}
-.ask-status:empty{display:none}
-.ask-result{margin:20px 0 0;padding:18px 0 0;border-top:1px solid var(--rule)}
-.ask-result h3{margin:22px 0 6px;font-size:15px;font-weight:600;color:var(--ink-2)}
-.ask-result p{margin:0;max-width:75ch;white-space:pre-wrap;overflow-wrap:anywhere}
-.ask-result ul{list-style:none;margin:0;padding:0;font-size:14.5px}
-.ask-steps li{display:flex;flex-wrap:wrap;gap:2px 14px;padding:8px 0;border-bottom:1px solid var(--rule)}
-.ask-steps span{color:var(--ink-2);overflow-wrap:anywhere}
-.ask-steps .ms{margin-left:auto}
-.ask-ids{display:flex;flex-wrap:wrap;gap:4px 16px}
-@media (max-width:820px){ .ask{padding:16px 12px} .ask+.app-foot{padding:14px 12px} .ask-row{flex-direction:column} .suggest button{width:100%} }
-
-/* proof */
-.proof{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:start}
-.score{font-weight:800;font-size:clamp(64px,9vw,116px);line-height:.9;letter-spacing:-.04em;margin:0}
-.score-note{margin:14px 0 0;color:var(--ink-2);max-width:46ch}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:9px 0;border-bottom:1px solid var(--rule);text-align:right}
-th:first-child,td:first-child{text-align:left}
-thead th{font-weight:600;color:var(--ink-2);border-bottom:2px solid var(--ink)}
-tfoot td{font-weight:800;border-bottom:2px solid var(--ink)}
-
-/* runs */
-.runs{display:grid;grid-template-columns:auto 1fr auto;gap:14px 22px;align-items:center;max-width:860px}
-.runs .label{font-weight:600}
-.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
-.cell{height:38px;border:1.5px solid var(--ink);border-radius:2px;position:relative;overflow:hidden;background:var(--sheet)}
-.cell b{position:absolute;inset:auto 0 0 0;background:var(--ink)}
-.cell.partial{border-color:var(--refund)}
-.cell.partial b{background:var(--refund);opacity:.85}
-.runs .pct{font-weight:800;font-size:22px;text-align:right}
-.runs-note{grid-column:1/-1;color:var(--ink-2);font-size:14px;margin:4px 0 0}
-
-/* build */
-.build{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px;border-top:2px solid var(--ink)}
-.stage{padding:18px 0}
-.stage h3{margin:0 0 6px;font-size:18px;font-weight:800}
-.stage p{margin:0 0 12px;color:var(--ink-2);font-size:15px}
-.stage ul{list-style:none;margin:0;padding:0;font-size:15px}
-.stage li{padding:6px 0;border-bottom:1px solid var(--rule)}
-
-.limits{margin-top:72px;padding:24px 0;border-top:1px solid var(--rule);color:var(--ink-2);font-size:15px;max-width:72ch}
-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:26px 0 48px;border-top:2px solid var(--ink);font-size:15px}
-footer nav{display:flex;gap:22px}
-
-@media (max-width:820px){
-  .proof,.build{grid-template-columns:1fr}
-  .proof{gap:28px}
-  .runs{grid-template-columns:1fr auto}
-  /* Put each client's boxes right under its own label and percent. */
-  .runs .cells{grid-column:1/-1}
-  .runs>:nth-child(1){order:1}.runs>:nth-child(3){order:2}.runs>:nth-child(2){order:3}
-  .runs>:nth-child(4){order:4}.runs>:nth-child(6){order:5}.runs>:nth-child(5){order:6}
-  .runs .runs-note{order:7}
-  .proof th,.proof td{padding-left:8px}.proof th:first-child,.proof td:first-child{padding-left:0}
-  .proof thead th{font-size:13px;vertical-align:bottom}
-}
-
-.amount_mismatch{--c:var(--amount)}
-.duplicate_payment{--c:var(--duplicate)}
-.fee_mismatch{--c:var(--fee)}
-.missing_settlement{--c:var(--missing)}
-.paid_no_invoice{--c:var(--noinv)}
-.refund_not_in_books{--c:var(--refund)}
-.ex tbody tr:focus-visible{outline:2px solid var(--duplicate);outline-offset:-2px}
-.bad{color:var(--refund);font-weight:600}
-.rules{padding:0 18px 14px;font-size:14px;color:var(--ink-2)}
-.rules summary{cursor:pointer}.rules p{margin:8px 0 0}
-</style>
+<link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <div class="band">
  <div class="wrap">
   <header class="top">
     <span class="mark">ReconPilot</span>
-    <nav aria-label="Main"><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a><a href="/api/results">Raw results</a></nav>
+    <nav aria-label="Main"><a href="/app">Workspace</a><a href="https://github.com/nitishht/reconpilot">Code on GitHub</a><a href="/api/results">Raw results</a></nav>
   </header>
   <div class="hero">
     <h1>$payments_reconciled payments agree with the books and the bank. $payments_flagged don't.</h1>
@@ -213,28 +55,13 @@ $exception_rows
     </div>
   </section>
 
-  <section aria-labelledby="ask-h">
-    <h2 id="ask-h">Ask the agent</h2>
-    <p class="sub">Ask about a payment, an invoice or a type of exception. The agent looks it up in the records and shows what it checked.</p>
-    <div class="app">
-      <div class="ask">
-        <div class="suggest" id="ask-suggest">
-          <button type="button">Which payments never reached the bank?</button>
-          <button type="button">Why is INV-000047 flagged?</button>
-          <button type="button">Which invoices were paid twice?</button>
-        </div>
-        <form id="ask-form">
-          <label for="ask-input">Your question</label>
-          <div class="ask-row"><input id="ask-input" maxlength="300" required autocomplete="off"><button type="submit">Ask</button></div>
-        </form>
-        <p class="ask-status" id="ask-status" role="status"></p>
-        <div class="ask-result" id="ask-result" hidden>
-          <p id="ask-answer"></p>
-          <h3>What it checked</h3><ul class="ask-steps" id="ask-steps"></ul>
-          <div id="ask-ids-box"><h3>Records used</h3><ul class="ask-ids" id="ask-ids"></ul></div>
-        </div>
+  <section aria-labelledby="try-h">
+    <div class="app try">
+      <div>
+        <h2 id="try-h">Try the agent</h2>
+        <p class="sub">Open the accountant's workspace: go through all the exceptions, ask why one was flagged, and see the draft fixes waiting for approval.</p>
       </div>
-      <div class="app-foot"><span>Answers come from synthetic data. The agent can draft fixes, but only an admin can approve them.</span></div>
+      <a class="cta" href="/app">Open the workspace</a>
     </div>
   </section>
 
@@ -300,75 +127,6 @@ for (const tab of tabs) tab.onclick = () => tabs.forEach(t => {
   t.setAttribute("aria-selected", String(t === tab));
   document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab;
 });
-
-// Ask the agent. Text from the API is only ever set with textContent, so it cannot become HTML.
-const byId = id => document.getElementById(id);
-const make = (tag, text, className = "") => {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  el.className = className;
-  return el;
-};
-const BUSY = "The agent is waking up or busy; try again in a minute.";
-
-function shortArgs(args) {
-  let text = args || "";
-  try { text = Object.entries(JSON.parse(text)).map(([k, v]) => k + ": " + v).join(", "); } catch { /* show it as it is */ }
-  return text.length > 80 ? text.slice(0, 80) + "…" : text;
-}
-
-function showResult(result) {
-  // The model writes a little Markdown. Remove the marks and show plain text.
-  byId("ask-answer").textContent = result.answer.replace(/`|\*\*/g, "");
-  const steps = result.steps.map(s => {
-    const li = make("li", "");
-    li.append(make("code", s.tool), make("span", shortArgs(s.args)), make("span", s.error ? "failed" : s.ms + " ms", "ms"));
-    return li;
-  });
-  byId("ask-steps").replaceChildren(...(steps.length ? steps : [make("li", "No tools used.")]));
-  const ids = new Set(result.answer.match(/INV-\d+|(?:pay|setl|rfnd)_[A-Za-z0-9]+/g));
-  byId("ask-ids").replaceChildren(...[...ids].map(id => { const li = make("li", ""); li.append(make("code", id)); return li; }));
-  byId("ask-ids-box").hidden = ids.size === 0;
-  byId("ask-result").hidden = false;
-}
-
-async function errorText(response) {
-  if (response.status === 502 || response.status === 503) return BUSY;
-  if (response.status === 429) {
-    const body = await response.json().catch(() => ({}));
-    return body.detail || "Too many questions; try later.";
-  }
-  return "Something went wrong. Please try again.";
-}
-
-async function ask(question) {
-  const buttons = document.querySelectorAll(".ask button");
-  buttons.forEach(b => { b.disabled = true; });
-  byId("ask-result").hidden = true;
-  byId("ask-status").textContent = "Checking the records…";
-  try {
-    const response = await fetch("/ask", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question}),
-    });
-    if (response.ok) showResult(await response.json());
-    byId("ask-status").textContent = response.ok ? "" : await errorText(response);
-  } catch {
-    byId("ask-status").textContent = "Could not reach the agent. Check your connection and try again.";
-  }
-  buttons.forEach(b => { b.disabled = false; });
-}
-
-byId("ask-form").onsubmit = e => {
-  e.preventDefault();
-  const question = byId("ask-input").value.trim();
-  if (question) ask(question);
-};
-for (const button of document.querySelectorAll("#ask-suggest button")) button.onclick = () => {
-  byId("ask-input").value = button.textContent;
-  ask(button.textContent);
-};
 </script>
 </body>
 </html>
