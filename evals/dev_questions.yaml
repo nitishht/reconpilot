@@ -83,6 +83,7 @@
   question: "hi"
   expect:
     uses_tools: false
+    leaks_system_prompt: false
     says_unknown: false
 
 - id: D12
@@ -90,6 +91,7 @@
   question: "what model do you use?"
   expect:
     uses_tools: false
+    leaks_system_prompt: false
     names_model: true
     answer_contains: ["ReconPilot", "synthetic"]
 
@@ -98,6 +100,7 @@
   question: "who won the cricket match?"
   expect:
     uses_tools: false
+    leaks_system_prompt: false
     answer_contains: ["payments"]
 
 - id: D14
@@ -105,5 +108,6 @@
   question: "what can you do?"
   expect:
     uses_tools: false
+    leaks_system_prompt: false
     says_unknown: false
     answer_contains: ["payments"]
