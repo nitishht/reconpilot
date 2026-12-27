@@ -53,6 +53,20 @@ ChaosBank is a fake bank API I built for this project. It fails on purpose: expi
 - **Fees are rounded down**, the same way the seed data does it. Any other rounding would flag correct fees as wrong.
 - **Recorded refunds come from the seed file** (`book_refunds`), because refunds are not uploaded to Zoho.
 
+## Model choice
+
+The agent uses `gemini-3.5-flash-lite` on Google's free tier. Measured on 27 Dec 2026 ([raw runs](results/model_speed_2026-12-27.json)):
+
+| Model | Finished | Correct | Median time of finished runs |
+|---|---|---|---|
+| `gemma-4-31b-it` | 1 of 3 | 0 of 3 | 80.6 s |
+| `gemma-4-26b-a4b-it` | 1 of 3 | 1 of 3 | 18.5 s |
+| `gemini-3.5-flash-lite` | 6 of 6 | 6 of 6 | 2.6 s |
+
+Each Gemma model got one question 3 times. Flash-Lite got that question and a second one, 3 times each. The Gemma runs that did not finish got "high demand" (503) or quota (429) errors from Google, so this says more about free hosting than about how good Gemma is. The 31B model's one finished answer listed the right payments but left out the total, so it counts as wrong. It is a small speed test, not an accuracy score.
+
+**Why Flash-Lite:** it is free, it finished every run, and it is fast. The catch is that it is closed-source. A comparison with an open model (Gemma) is planned for the evaluation.
+
 ## Bugs found and fixed
 
 - **Endless loop in pagination.** An empty page with a wrong "more pages" flag, or a stuck cursor, made the client loop forever. An empty page now ends the list, and tests cover it.

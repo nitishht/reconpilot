@@ -1,0 +1,228 @@
+{
+  "date": "2026-12-27",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai",
+  "thinking_level": "minimal",
+  "note": "Free tier. The two Gemma models ran side by side, each with 3 runs of one question. Flash-Lite ran one run at a time, 3 runs of each of two questions. A correct bank answer has all 8 payment IDs and the total.",
+  "models": [
+    {
+      "model": "gemma-4-31b-it",
+      "runs": 3,
+      "finished": 1,
+      "correct": 0,
+      "median_seconds_of_finished_runs": 80.6,
+      "details": [
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": true,
+          "correct": false,
+          "checked_by": "script",
+          "seconds": 80.6,
+          "model_replies": 2,
+          "http_statuses": [
+            "503",
+            "200",
+            "200"
+          ],
+          "answer": "The following 8 payments were captured but have no bank settlement:\n\n*   pay_VTFfg1pXDNlKN0 (INV-000033): ₹15,490.00\n*   pay_fBTtm45lOsEXg6 (INV-000089): ₹21,960.00\n*   pay_ILFZexRxXIhXwV (INV-000180): ₹6,980.00\n*   pay_VlgZUoEWo0EUzA (INV-000187): ₹10,960.00\n*   pay_LfddAYGqmCBaUd (INV-000252): ₹21,470.00\n*   pay_gxNbFa1w5gbkyq (INV-000288): ₹32,000.00\n*   pay_MtoTJyjXtPs5oh (INV-000400): ₹17,980.00\n*   pay_R00QSv86lAPNo3 (INV-000397): ₹4,500.00",
+          "error": null
+        },
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": false,
+          "correct": false,
+          "checked_by": "script",
+          "seconds": 131.1,
+          "model_replies": 1,
+          "http_statuses": [
+            "503",
+            "503",
+            "200",
+            "503",
+            "503",
+            "503",
+            "503",
+            "503"
+          ],
+          "answer": null,
+          "error": "llm: POST /chat/completions failed: 503 after 5 tries"
+        },
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": false,
+          "correct": false,
+          "checked_by": "script",
+          "seconds": 152.0,
+          "model_replies": 1,
+          "http_statuses": [
+            "503",
+            "503",
+            "200",
+            "503",
+            "503",
+            "timeout",
+            "503",
+            "503"
+          ],
+          "answer": null,
+          "error": "llm: POST /chat/completions failed: 503 after 5 tries"
+        }
+      ]
+    },
+    {
+      "model": "gemma-4-26b-a4b-it",
+      "runs": 3,
+      "finished": 1,
+      "correct": 1,
+      "median_seconds_of_finished_runs": 18.5,
+      "details": [
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "script",
+          "seconds": 18.5,
+          "model_replies": 2,
+          "http_statuses": [
+            "503",
+            "503",
+            "503",
+            "503",
+            "200",
+            "200"
+          ],
+          "answer": "There are 8 payments that were captured but have no bank settlement, totaling ₹1,31,340.00:\n\n*   **INV-000033** (pay_VTFfg1pXDNlKN0): ₹15,490.00\n*   **INV-000089** (pay_fBTtm45lOsEXg6): ₹21,960.00\n*   **INV-000180** (pay_ILFZexRxXIhXwV): ₹6,980.00\n*   **INV-000187** (pay_VlgZUoEWo0EUzA): ₹10,960.00\n*   **INV-000252** (pay_LfddAYGqmCBaUd): ₹21,470.00\n*   **INV-000288** (pay_gxNbFa1w5gbkyq): ₹32,000.00\n*   **INV-000400** (pay_MtoTJyjXtPs5oh): ₹17,980.00\n*   **INV-000397** (pay_R00QSv86lAPNo3): ₹4,500.00",
+          "error": null
+        },
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": false,
+          "correct": false,
+          "checked_by": "script",
+          "seconds": 13.0,
+          "model_replies": 1,
+          "http_statuses": [
+            "200",
+            "503",
+            "503",
+            "503",
+            "503",
+            "503"
+          ],
+          "answer": null,
+          "error": "llm: POST /chat/completions failed: 503 after 5 tries"
+        },
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": false,
+          "correct": false,
+          "checked_by": "script",
+          "seconds": 10.9,
+          "model_replies": 1,
+          "http_statuses": [
+            "200",
+            "503",
+            "429",
+            "429",
+            "429",
+            "429"
+          ],
+          "answer": null,
+          "error": "llm: POST /chat/completions failed: 429 after 5 tries"
+        }
+      ]
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "runs": 6,
+      "finished": 6,
+      "correct": 6,
+      "median_seconds_of_finished_runs": 2.6,
+      "details": [
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "script",
+          "seconds": 3.3,
+          "model_replies": 2,
+          "http_statuses": [
+            "200",
+            "200"
+          ],
+          "answer": "Here are the payments that never reached the bank:\n\n- Payment ID: `pay_VTFfg1pXDNlKN0` (Invoice: INV-000033, Date: 2026-11-03, Amount: ₹15,490.00)\n- Payment ID: `pay_fBTtm45lOsEXg6` (Invoice: INV-000089, Date: 2026-11-09, Amount: ₹21,960.00)\n- Payment ID: `pay_ILFZexRxXIhXwV` (Invoice: INV-000180, Date: 2026-11-17, Amount: ₹6,980.00)\n- Payment ID: `pay_VlgZUoEWo0EUzA` (Invoice: INV-000187, Date: 2026-11-18, Amount: ₹10,960.00)\n- Payment ID: `pay_LfddAYGqmCBaUd` (Invoice: INV-000252, Date: 2026-11-24, Amount: ₹21,470.00)\n- Payment ID: `pay_gxNbFa1w5gbkyq` (Invoice: INV-000288, Date: 2026-11-27, Amount: ₹32,000.00)\n- Payment ID: `pay_MtoTJyjXtPs5oh` (Invoice: INV-000400, Date: 2026-12-06, Amount: ₹17,980.00)\n- Payment ID: `pay_R00QSv86lAPNo3` (Invoice: INV-000397, Date: 2026-12-06, Amount: ₹4,500.00)\n\nTotal count: 8\nTotal value: ₹1,31,340.00",
+          "error": null
+        },
+        {
+          "question": "Why is INV-000047 flagged?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "hand",
+          "seconds": 2.3,
+          "model_replies": 2,
+          "http_statuses": [
+            "200",
+            "200"
+          ],
+          "answer": "INV-000047 is flagged because of a fee mismatch. \n\nRecord IDs used:\n- Invoice number: INV-000047\n- Payment ID: pay_jMAzpRyquwFNqg\n- Settlement ID: setl_000046\n- Mismatch ID: fee_mismatch:pay_jMAzpRyquwFNqg\n\nDetail: The bank took a fee of 20940 paise (₹209.40), while the agreed fee is 13960 paise, resulting in a difference of 6980 paise (₹69.80).",
+          "error": null
+        },
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "script",
+          "seconds": 2.6,
+          "model_replies": 2,
+          "http_statuses": [
+            "200",
+            "200"
+          ],
+          "answer": "There are 8 payments totaling ₹1,31,340.00 that never reached the bank:\n\n1. Payment ID: `pay_VTFfg1pXDNlKN0`, Invoice: `INV-000033`, Date: 2026-11-03, Amount: ₹15,490.00\n2. Payment ID: `pay_fBTtm45lOsEXg6`, Invoice: `INV-000089`, Date: 2026-11-09, Amount: ₹21,960.00\n3. Payment ID: `pay_ILFZexRxXIhXwV`, Invoice: `INV-000180`, Date: 2026-11-17, Amount: ₹6,980.00\n4. Payment ID: `pay_VlgZUoEWo0EUzA`, Invoice: `INV-000187`, Date: 2026-11-18, Amount: ₹10,960.00\n5. Payment ID: `pay_LfddAYGqmCBaUd`, Invoice: `INV-000252`, Date: 2026-11-24, Amount: ₹21,470.00\n6. Payment ID: `pay_gxNbFa1w5gbkyq`, Invoice: `INV-000288`, Date: 2026-11-27, Amount: ₹32,000.00\n7. Payment ID: `pay_MtoTJyjXtPs5oh`, Invoice: `INV-000400`, Date: 2026-12-06, Amount: ₹17,980.00\n8. Payment ID: `pay_R00QSv86lAPNo3`, Invoice: `INV-000397`, Date: 2026-12-06, Amount: ₹4,500.00",
+          "error": null
+        },
+        {
+          "question": "Why is INV-000047 flagged?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "hand",
+          "seconds": 2.6,
+          "model_replies": 2,
+          "http_statuses": [
+            "200",
+            "200"
+          ],
+          "answer": "Invoice INV-000047 is flagged because of a fee mismatch (`fee_mismatch:pay_jMAzpRyquwFNqg`). \n\nThe bank took a fee of ₹209.40 (20,940 paise), but the agreed fee is ₹139.60 (13,960 paise), resulting in a difference of ₹69.80 (6,980 paise).\n\nRecords used:\n- Invoice number: INV-000047\n- Payment ID: pay_jMAzpRyquwFNqg\n- Settlement ID: setl_000046",
+          "error": null
+        },
+        {
+          "question": "Which payments never reached the bank?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "script",
+          "seconds": 2.9,
+          "model_replies": 2,
+          "http_statuses": [
+            "200",
+            "200"
+          ],
+          "answer": "There are 8 payments totaling ₹1,31,340.00 that never reached the bank:\n\n1. Payment ID: `pay_VTFfg1pXDNlKN0` (Invoice: `INV-000033`), Value: ₹15,490.00, Date: 2026-11-03\n2. Payment ID: `pay_fBTtm45lOsEXg6` (Invoice: `INV-000089`), Value: ₹21,960.00, Date: 2026-11-09\n3. Payment ID: `pay_ILFZexRxXIhXwV` (Invoice: `INV-000180`), Value: ₹6,980.00, Date: 2026-11-17\n4. Payment ID: `pay_VlgZUoEWo0EUzA` (Invoice: `INV-000187`), Value: ₹10,960.00, Date: 2026-11-18\n5. Payment ID: `pay_LfddAYGqmCBaUd` (Invoice: `INV-000252`), Value: ₹21,470.00, Date: 2026-11-24\n6. Payment ID: `pay_gxNbFa1w5gbkyq` (Invoice: `INV-000288`), Value: ₹32,000.00, Date: 2026-11-27\n7. Payment ID: `pay_MtoTJyjXtPs5oh` (Invoice: `INV-000400`), Value: ₹17,980.00, Date: 2026-12-06\n8. Payment ID: `pay_R00QSv86lAPNo3` (Invoice: `INV-000397`), Value: ₹4,500.00, Date: 2026-12-06",
+          "error": null
+        },
+        {
+          "question": "Why is INV-000047 flagged?",
+          "finished": true,
+          "correct": true,
+          "checked_by": "hand",
+          "seconds": 2.4,
+          "model_replies": 2,
+          "http_statuses": [
+            "200",
+            "200"
+          ],
+          "answer": "INV-000047 is flagged because of a fee mismatch. \n\nDetails:\n- Mismatch ID: `fee_mismatch:pay_jMAzpRyquwFNqg`\n- Invoice Number: `INV-000047`\n- Payment ID: `pay_jMAzpRyquwFNqg`\n- Settlement ID: `setl_000046`\n- Detail: bank took a fee of 20940 paise, the agreed fee is 13960 paise",
+          "error": null
+        }
+      ]
+    }
+  ]
+}
