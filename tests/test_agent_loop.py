@@ -122,10 +122,10 @@ def test_the_loop_carries_on_after_a_tool_problem(
     assert error in model.tool_results()[0]["error"]
 
 
-# --- llm.py, against a fake OpenRouter
+# --- llm.py, against a fake provider
 
 
-def fake_openrouter(monkeypatch: pytest.MonkeyPatch, *replies: httpx.Response) -> list[Row]:
+def fake_provider(monkeypatch: pytest.MonkeyPatch, *replies: httpx.Response) -> list[Row]:
     sent: list[Row] = []
     queue = list(replies)
 
@@ -133,10 +133,11 @@ def fake_openrouter(monkeypatch: pytest.MonkeyPatch, *replies: httpx.Response) -
         sent.append(json.loads(request.content))
         return queue.pop(0)
 
-    http = httpx.Client(base_url=llm.BASE_URL, transport=httpx.MockTransport(answer))
-    api = ApiClient("openrouter", http=http, max_tries=3, sleep=lambda seconds: None)
+    http = httpx.Client(base_url=llm.DEFAULT_BASE_URL, transport=httpx.MockTransport(answer))
+    api = ApiClient("llm", http=http, sleep=lambda seconds: None)
     monkeypatch.setattr(llm, "client", lambda: api)
-    monkeypatch.setenv("OPENROUTER_MODEL", "test/model")
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
     return sent
 
 
@@ -144,13 +145,32 @@ def test_call_model_retries_a_429_and_sends_the_right_body(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     good = httpx.Response(200, json={"choices": [{"message": says("Hi")}]})
-    sent = fake_openrouter(monkeypatch, httpx.Response(429), good)
+    sent = fake_provider(monkeypatch, httpx.Response(429), good)
     assert llm.call_model([{"role": "user", "content": "Hi"}]) == says("Hi")
     assert len(sent) == 2
-    assert sent[0]["model"] == "test/model"
+    assert sent[0]["model"] == "gemma-4-31b-it"
     assert sent[0]["temperature"] == 0
-    assert sent[0]["provider"] == {"only": ["google-ai-studio"]}
     assert sent[0]["tools"] == TOOLS
+    assert "provider" not in sent[0]
+
+
+def test_openrouter_still_works_and_gets_its_routing_field(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    good = httpx.Response(200, json={"choices": [{"message": says("Hi")}]})
+    sent = fake_provider(monkeypatch, good)
+    monkeypatch.setenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("LLM_MODEL", "test/model")
+    llm.call_model([])
+    assert sent[0]["model"] == "test/model"
+    assert sent[0]["provider"] == {"only": ["google-ai-studio"]}
+
+
+def test_a_missing_key_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    llm.client.cache_clear()
+    with pytest.raises(ApiError, match="LLM_API_KEY"):
+        llm.client()
 
 
 @pytest.mark.parametrize(
@@ -162,6 +182,6 @@ def test_call_model_retries_a_429_and_sends_the_right_body(
     ],
 )
 def test_an_error_inside_a_200_is_an_error(monkeypatch: pytest.MonkeyPatch, body: Row) -> None:
-    fake_openrouter(monkeypatch, httpx.Response(200, json=body))
+    fake_provider(monkeypatch, httpx.Response(200, json=body))
     with pytest.raises(ApiError):
         llm.call_model([])

@@ -81,7 +81,7 @@ uvicorn reconpilot.web.app:app --reload
 
 Then open http://127.0.0.1:8000.
 
-To ask the agent a question, copy `.env.example` to `.env`, fill in the two `OPENROUTER_` values, and run:
+To ask the agent a question, copy `.env.example` to `.env`, fill in `LLM_API_KEY` with a Gemini API key, and run:
 
 ```bash
 python -m scripts.ask "Which payments never reached the bank?"
