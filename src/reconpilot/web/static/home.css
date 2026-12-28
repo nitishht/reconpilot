@@ -11,6 +11,7 @@ h3{font-size:20px}
 .hero-in{height:100%;padding:28px calc(var(--strip) + 44px) 44px 48px;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:-8px 0}
 .top strong{font-size:21px}
+.name{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}
 .top nav{display:flex;gap:26px;font-weight:600}
 .top a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
 .matched{display:block;font-size:clamp(300px,34.7cqw,520px);letter-spacing:-.075em;line-height:.8;margin:80px 0 0 -.028em}
@@ -117,6 +118,8 @@ a.result{text-decoration-thickness:4px;text-underline-offset:.12em}
   .in{padding-left:20px;padding-right:20px}
   .hero{height:780px}
   .hero-in{padding:20px calc(var(--strip) + 20px) 28px 20px}
+  .top{position:relative}
+  .name span{position:absolute;left:0;top:44px;font-size:15px}
   .top a.wide{display:none}
   .matched{font-size:43cqw;margin-top:60px}
   .matched-say{font-size:27px}

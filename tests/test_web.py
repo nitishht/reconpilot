@@ -64,6 +64,12 @@ def test_home_shows_results_and_github_link() -> None:
     assert "https://github.com/nitishht/reconpilot" in response.text
 
 
+def test_home_says_what_it_is_and_links_to_the_live_demo() -> None:
+    page = client.get("/").text
+    assert "Case study:" in page
+    assert '<a href="/app">Live demo</a>' in page
+
+
 def test_page_numbers_come_from_the_files(tmp_path: Path) -> None:
     """Change the files and the page must change: no result is typed into the HTML."""
     survival, recon, findings = read(SURVIVAL_FILE), read(RECON_FILE), read(FINDINGS_FILE)

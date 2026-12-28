@@ -6,7 +6,7 @@
 
 An AI agent answers questions about each mismatch, with the record IDs, and drafts fixes that a person approves.
 
-**[See the live results](https://reconpilot-v8yn.onrender.com)** or **[ask the agent in the workspace](https://reconpilot-v8yn.onrender.com/app)** (free hosting, so the first load can take up to a minute)
+**[Read the case study](https://reconpilot-v8yn.onrender.com)** or **[try the live demo](https://reconpilot-v8yn.onrender.com/app)** (free hosting, so the first load can take up to a minute)
 
 [![ReconPilot home page: 471 payments match the books and the bank, 37 don't](docs/results-page.png)](https://reconpilot-v8yn.onrender.com)
 
