@@ -11,7 +11,6 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from reconpilot.agent.llm import is_configured
@@ -28,6 +27,7 @@ from reconpilot.web.security import (
     check_admin,
     visitor_ip,
 )
+from reconpilot.web.static_files import STATIC_DIR, CheckedStaticFiles, add_versions
 from reconpilot.web.workspace import render_workspace
 
 Row = dict[str, Any]
@@ -42,10 +42,10 @@ class Question(BaseModel):
 
 def create_app(results_dir: Path = RESULTS_DIR) -> FastAPI:
     results = load_results(results_dir)  # a missing file stops the app at start, not later
-    page = render_home(results)
-    workspace_page = render_workspace(ASKS_PER_HOUR)
+    page = add_versions(render_home(results))
+    workspace_page = add_versions(render_workspace(ASKS_PER_HOUR))
     app = FastAPI(title="ReconPilot")
-    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"))
+    app.mount("/static", CheckedStaticFiles(directory=STATIC_DIR))
     visitor_limit = RateLimit(
         ASKS_PER_HOUR,
         HOUR,

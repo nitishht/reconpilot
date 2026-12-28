@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import re
@@ -235,6 +236,26 @@ def test_footer_says_where_everything_comes_from() -> None:
     assert "all data is synthetic" in footer
     assert "No Razorpay payments are counted." in footer
     assert "Counts come from the Databricks run." in footer
+
+
+def test_css_and_js_links_carry_the_hash_of_the_file() -> None:
+    for path, count in [("/", 2), ("/app", 3)]:
+        page = client.get(path).text
+        links = re.findall(r'(?:href|src)="/static/([^"]+\.(?:css|js)[^"]*)"', page)
+        assert len(links) == count
+        for link in links:
+            name, version = link.split("?v=")
+            content = (WEB_DIR / "static" / name).read_bytes()
+            assert version == hashlib.sha256(content).hexdigest()[:8]
+            assert client.get(f"/static/{link}").content == content
+        assert 'href="/static/fonts/archivo-latin.woff2"' in page  # same link as in the CSS
+
+
+def test_browsers_must_check_static_files_for_a_newer_one() -> None:
+    first = client.get("/static/home.css")
+    assert first.headers["cache-control"] == "no-cache"
+    again = client.get("/static/home.css", headers={"If-None-Match": first.headers["etag"]})
+    assert (again.status_code, again.headers["cache-control"]) == (304, "no-cache")
 
 
 def test_fonts_are_ours_and_come_with_their_licences() -> None:
